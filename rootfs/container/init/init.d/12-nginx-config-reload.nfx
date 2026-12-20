@@ -1,0 +1,15 @@
+[init]
+name = nginx-config-reload
+manifest_version = 1
+after = 10-nginx
+
+[step.reload-on]
+[if:NGINX_RELOAD_ON_CONFIG_CHANGE=true]
+op = message
+level = notice
+text = Enabling Auto Reload of Nginx Configuration when configuration files change
+
+[step.reload-off]
+[if:NGINX_RELOAD_ON_CONFIG_CHANGE!=true]
+op = service_stop
+name = 12-nginx-config-reload

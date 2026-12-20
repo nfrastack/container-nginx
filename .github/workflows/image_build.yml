@@ -9,14 +9,15 @@ jobs:
       fail-fast: false
       matrix:
         build:
-          - { distro: "alpine", distro_variant: "3.24", latest: "true", distro_latest: "true", arch: "linux/amd64,linux/arm64" }
-          - { distro: "alpine", distro_variant: "3.22", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
-          - { distro: "alpine", distro_variant: "3.19", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
-          - { distro: "alpine", distro_variant: "3.16", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
-          - { distro: "alpine", distro_variant: "3.15", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
-          - { distro: "alpine", distro_variant: "3.12", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          - { distro: "alpine", distro_variant: "3.25", latest: "true", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "alpine", distro_variant: "3.24", latest: "true", distro_latest: "true", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "alpine", distro_variant: "3.22", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "alpine", distro_variant: "3.19", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "alpine", distro_variant: "3.16", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "alpine", distro_variant: "3.15", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "alpine", distro_variant: "3.12", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
           - { distro: "debian", distro_variant: "trixie", latest: "false", distro_latest: "true", arch: "linux/amd64,linux/arm64" }
-          - { distro: "debian", distro_variant: "bookworm", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
+          #- { distro: "debian", distro_variant: "bookworm", latest: "false", distro_latest: "false", arch: "linux/amd64,linux/arm64" }
         image_variant:
           - core
     uses: nfrastack/gha/.github/workflows/container-build_multi.yml@main
@@ -29,4 +30,5 @@ jobs:
       latest: ${{ matrix.build.latest || 'false' }}
       distro_latest: ${{ matrix.build.distro_latest || 'false' }}
       platforms: ${{ matrix.build.arch || 'linux/amd64,linux/arm64' }}
+      harden: "both"
     secrets: inherit

@@ -1,0 +1,521 @@
+[init]
+name = maintenance
+description = Toggle global or per-site nginx maintenance mode
+manifest_version = 1
+aliases = maint
+link = maintenance
+
+[step.usage]
+[if:ARG1=]
+op = message
+level = notice
+text = Usage: maintenance (on|off|sleep NUM VALUE) | site (on|off|sleep) SITENAME [NUM VALUE]
+text =
+text = Examples:
+text =
+text = maintenance on                 - Switches global Maintenance Mode on
+text = maintenance off                - Switches global Maintenance Mode off
+text = maintenance sleep 10 min       - Global maintenance temporarily for 10 minutes
+text =
+text = maintenance site on mysite     - Put site 'mysite' into maintenance (per-site)
+text = maintenance site off mysite    - Restore site 'mysite' from maintenance
+text = maintenance site sleep 5 min mysite - Put 'mysite' into maintenance temporarily for 10 minutes
+text =
+text = Valid VALUE is seconds (sec, secs), minutes (min, mins) , hours (hour, hr) , days (day)
+
+[step.usage-fail]
+[if:ARG1=]
+op = require
+var = _MAINT_UNREACHABLE
+message = no action given
+
+[step.unknown-action]
+[if:ARG1!=on]
+[if:ARG1!=true]
+[if:ARG1!=off]
+[if:ARG1!=false]
+[if:ARG1!=sleep]
+[if:ARG1!=temp]
+[if:ARG1!=site]
+op = message
+level = notice
+text = Usage: maintenance (on|off|sleep NUM VALUE) | site (on|off|sleep) SITENAME [NUM VALUE]
+
+[step.unknown-action-fail]
+[if:ARG1!=on]
+[if:ARG1!=true]
+[if:ARG1!=off]
+[if:ARG1!=false]
+[if:ARG1!=sleep]
+[if:ARG1!=temp]
+[if:ARG1!=site]
+op = require
+var = _MAINT_UNREACHABLE
+message = unknown action '${ARG1}'
+
+[func.site-on]
+param = SITE
+[func.site-on.body.check-dir]
+op = exec
+command = test -d ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}
+
+[func.site-on.body.backup]
+op = exec
+command = mv ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE} ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original
+
+[func.site-on.body.dirs]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-pre,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-post,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-end,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-post
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 755
+
+[func.site-on.body.copy-pre]
+[if:file:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original/server-pre=exists]
+op = exec
+command = cp -a ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original/server-pre/. ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-pre/
+
+[func.site-on.body.copy-begin]
+[if:file:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original/server-begin=exists]
+op = exec
+command = cp -a ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original/server-begin/. ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/
+
+[func.site-on.body.resolve-type]
+op = env
+set = _MTYPE=${NGINX_SITE_${SITE}_MAINTENANCE_TYPE:-${NGINX_MAINTENANCE_TYPE}}
+
+[func.site-on.body.type-none]
+[if:_MTYPE=]
+[if:_MTYPE=none]
+op = message
+level = debug
+text = [configure_site/${SITE}] [maintenance] No maintenance type set or 'none'. Skipping.
+
+[func.site-on.body.render-proxy]
+[if:_MTYPE=proxy]
+op = env
+set = proxy_url=${NGINX_SITE_${SITE}_MAINTENANCE_PROXY_URL:-${NGINX_MAINTENANCE_PROXY_URL}}
+
+[func.site-on.body.render-proxy-check]
+[if:_MTYPE=proxy]
+[if:proxy_url=]
+op = require
+var = _MAINT_UNREACHABLE
+message = [configure_site/${SITE}] [maintenance/proxy] No maintenance proxy URL set. Exiting.
+
+[func.site-on.body.render-proxy-run]
+[if:_MTYPE=proxy]
+[if:proxy_url!=]
+op = render_template
+src = ${NGINX_DATA_DIR:-/container/data/nginx}/templates/site/location-proxy.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/50-maintenance.conf
+vars = proxy_url
+
+[func.site-on.body.render-proxy-note]
+[if:_MTYPE=proxy]
+[if:proxy_url!=]
+op = message
+level = notice
+text = [configure_site/${SITE}] [maintenance/proxy] Proxying maintenance to '${proxy_url}'
+
+[func.site-on.body.render-redirect]
+[if:_MTYPE=redirect]
+op = env
+set = redirect_url=${NGINX_SITE_${SITE}_MAINTENANCE_REDIRECT_URL:-${NGINX_MAINTENANCE_REDIRECT_URL}}
+
+[func.site-on.body.render-redirect-check]
+[if:_MTYPE=redirect]
+[if:redirect_url=]
+op = require
+var = _MAINT_UNREACHABLE
+message = [configure_site/${SITE}] [maintenance/redirect] No maintenance redirect URL set. Exiting.
+
+[func.site-on.body.render-redirect-run]
+[if:_MTYPE=redirect]
+[if:redirect_url!=]
+op = render_template
+src = ${NGINX_DATA_DIR:-/container/data/nginx}/templates/site/location-redirect.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/50-maintenance.conf
+vars = redirect_url
+
+[func.site-on.body.render-redirect-note]
+[if:_MTYPE=redirect]
+[if:redirect_url!=]
+op = message
+level = notice
+text = [configure_site/${SITE}] [maintenance/redirect] Redirecting to '${redirect_url}'
+
+[func.site-on.body.resolve-local]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+op = env
+set = maintenance_file=${NGINX_SITE_${SITE}_MAINTENANCE_FILE:-${NGINX_MAINTENANCE_FILE}}
+set = maintenance_path=${NGINX_SITE_${SITE}_MAINTENANCE_PATH:-${NGINX_MAINTENANCE_PATH}}
+set = _MREMOTE=${NGINX_SITE_${SITE}_MAINTENANCE_REMOTE_URL:-${NGINX_MAINTENANCE_REMOTE_URL}}
+
+[func.site-on.body.local-check]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+[if:maintenance_file=]
+op = require
+var = _MAINT_UNREACHABLE
+message = [configure_site/${SITE}] [maintenance/local] Missing maintenance file or path. Exiting.
+
+[func.site-on.body.local-check-path]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+[if:maintenance_path=]
+op = require
+var = _MAINT_UNREACHABLE
+message = [configure_site/${SITE}] [maintenance/local] Missing maintenance file or path. Exiting.
+
+[func.site-on.body.local-mkdir]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+[if:_MREMOTE!=]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 755
+
+[func.site-on.body.local-fetch]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+[if:_MREMOTE!=]
+[if:file:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance/${_MFILE}=missing]
+op = exec
+command = nfx fetch -o ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance/${_MFILE} ${_MREMOTE}
+
+[func.site-on.body.local-path-download]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+[if:_MREMOTE!=]
+op = env
+set = maintenance_path=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance
+
+[func.site-on.body.local-render]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+op = render_template
+src = ${NGINX_DATA_DIR:-/container/data/nginx}/templates/site/server-maintenance.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/50-maintenance.conf
+vars = maintenance_path,maintenance_file
+
+[func.site-on.body.local-note]
+[if:_MTYPE!=proxy]
+[if:_MTYPE!=redirect]
+[if:_MTYPE!=]
+[if:_MTYPE!=none]
+op = message
+level = notice
+text = [configure_site/${SITE}] [maintenance/local] Enabled local maintenance page
+
+[func.site-on.body.reload]
+op = exec
+command = nginx -s reload
+
+[func.site-on.body.done]
+op = message
+level = notice
+text = [site_maintenance/${SITE}] Site placed into maintenance mode
+
+[func.site-off]
+param = SITE
+
+[func.site-off.body.check-backup]
+op = exec
+command = test -d ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original
+
+[func.site-off.body.remove]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}
+recursive = true
+
+[func.site-off.body.restore]
+op = exec
+command = mv ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.original ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}
+
+[func.site-off.body.reload]
+op = exec
+command = nginx -s reload
+
+[func.site-off.body.done]
+op = message
+level = notice
+text = [site_maintenance/${SITE}] Restored site from maintenance
+
+[step.norm-site-form]
+[if:ARG1=site]
+op = env
+set = _FORM=site
+set = _C=${ARG2}
+set = _N=${ARG3}
+set = _P1=${ARG4}
+set = _P2=${ARG5}
+
+[step.norm-onsite-form]
+[if:ARG1!=site]
+[if:ARG2=site]
+op = env
+set = _FORM=site
+set = _C=${ARG1}
+set = _N=${ARG3}
+set = _P1=${ARG4}
+set = _P2=${ARG5}
+
+[step.norm-global-form]
+[if:ARG1!=site]
+[if:ARG2!=site]
+op = env
+set = _FORM=global
+set = _C=${ARG1}
+set = _P1=${ARG2}
+set = _P2=${ARG3}
+
+[step.missing-name]
+[if:_FORM=site]
+[if:_N=]
+[if:_C!=]
+op = message
+level = notice
+text = Usage: maintenance site (on|off|sleep) SITENAME [NUM VALUE]
+
+[step.missing-name-fail]
+[if:_FORM=site]
+[if:_N=]
+[if:_C!=]
+op = require
+var = _MAINT_UNREACHABLE
+message = site name missing (see usage above)
+
+[step.sleep-setup-global]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=global]
+op = env
+set = _NUM=${_P1:-15}
+set = _UNIT=${_P2:-min}
+
+[step.sleep-setup-site]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=site]
+[if:_N!=]
+op = env
+set = _NUM=${_P1:-15}
+set = _UNIT=${_P2:-min}
+
+[step.unit-default]
+op = env
+set = _MULT=60
+set = _DESC=minutes
+
+[step.unit-sec]
+[if:_UNIT=sec]
+[if:_UNIT=secs]
+[if:_UNIT=seconds]
+op = env
+set = _MULT=1
+set = _DESC=seconds
+
+[step.unit-min]
+[if:_UNIT=min]
+[if:_UNIT=minutes]
+op = env
+set = _MULT=60
+set = _DESC=minutes
+
+[step.unit-hour]
+[if:_UNIT=hr]
+[if:_UNIT=hour]
+[if:_UNIT=hours]
+op = env
+set = _MULT=3600
+set = _DESC=hour(s)
+
+[step.unit-day]
+[if:_UNIT=day]
+[if:_UNIT=days]
+op = env
+set = _MULT=86400
+set = _DESC=day(s)
+
+[step.global-on-loop]
+[if:_C=on]
+[if:_C=true]
+[if:_FORM=global]
+op = loop
+from = dirs:${NGINX_CONFIG_PATH%/}/sites.enabled/*
+item = SITEENTRY
+on-item-fail = skip
+
+[step.global-on-loop.body.site]
+op = env
+set = _S=${SITEENTRY##*/}
+
+[step.global-on-loop.body.call]
+[if:_S!=*.original]
+op = call
+func = site-on
+set = SITE=${_S}
+
+[step.global-off-loop]
+[if:_C=off]
+[if:_C=false]
+[if:_FORM=global]
+op = loop
+from = dirs:${NGINX_CONFIG_PATH%/}/sites.enabled/*.original
+item = SITEENTRY
+on-item-fail = skip
+
+[step.global-off-loop.body.site]
+op = env
+set = _B=${SITEENTRY##*/}
+set = _S=${_B%.original}
+
+[step.global-off-loop.body.call]
+op = call
+func = site-off
+set = SITE=${_S}
+
+[step.global-off-note]
+[if:_C=off]
+[if:_C=false]
+[if:_FORM=global]
+op = message
+level = notice
+text = Maintenance Mode Deactivated for all sites
+
+[step.global-sleep-on]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=global]
+op = loop
+from = dirs:${NGINX_CONFIG_PATH%/}/sites.enabled/*
+item = SITEENTRY
+on-item-fail = skip
+
+[step.global-sleep-on.body.site]
+op = env
+set = _S=${SITEENTRY##*/}
+
+[step.global-sleep-on.body.call]
+[if:_S!=*.original]
+op = call
+func = site-on
+set = SITE=${_S}
+
+[step.global-sleep-note]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=global]
+op = message
+level = notice
+text = All sites maintenance temporarily activated for ${_NUM} ${_DESC}
+
+[step.global-sleep-calc]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=global]
+op = calc
+set = _SECS=${_NUM} * ${_MULT}
+
+[step.global-sleep-wait]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=global]
+op = exec
+command = sleep ${_SECS}
+
+[step.global-sleep-off]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=global]
+op = loop
+from = dirs:${NGINX_CONFIG_PATH%/}/sites.enabled/*.original
+item = SITEENTRY
+on-item-fail = skip
+
+[step.global-sleep-off.body.site]
+op = env
+set = _B=${SITEENTRY##*/}
+set = _S=${_B%.original}
+
+[step.global-sleep-off.body.call]
+op = call
+func = site-off
+set = SITE=${_S}
+
+[step.site-on]
+[if:_C=on]
+[if:_C=true]
+[if:_FORM=site]
+[if:_N!=]
+op = call
+func = site-on
+set = SITE=${_N}
+
+[step.site-off]
+[if:_C=off]
+[if:_C=false]
+[if:_FORM=site]
+[if:_N!=]
+op = call
+func = site-off
+set = SITE=${_N}
+
+[step.site-sleep-on]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=site]
+[if:_N!=]
+op = call
+func = site-on
+set = SITE=${_N}
+
+[step.site-sleep-note]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=site]
+[if:_N!=]
+op = message
+level = notice
+text = Site '${_N}' maintenance temporarily activated for ${_NUM} ${_DESC}
+
+[step.site-sleep-calc]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=site]
+[if:_N!=]
+op = calc
+set = _SECS=${_NUM} * ${_MULT}
+
+[step.site-sleep-wait]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=site]
+[if:_N!=]
+op = exec
+command = sleep ${_SECS}
+
+[step.site-sleep-off]
+[if:_C=sleep]
+[if:_C=temp]
+[if:_FORM=site]
+[if:_N!=]
+op = call
+func = site-off
+set = SITE=${_N}
