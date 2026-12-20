@@ -9,7 +9,7 @@ server {
     location /stub_status {
         stub_status on;
         access_log off;
-        more_set_headers "Server: nginx/{{NGINX_VERSION}}";
+        more_set_headers "Server: nginx/$nginx_version";
         allow 127.0.0.1;
         deny all;
     }

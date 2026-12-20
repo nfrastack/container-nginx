@@ -8,7 +8,7 @@ This will build a container for [Nginx](https://www.nginx.org), for serving webs
 
 * Many server options configurable including compression, performance, status reporting
 * Individual site configuration for HTTP, HTTPS, HTTP2, HTTP3 serving with hardening, logging and other options
-* Ability to Password Protect (Basic), LDAP Authentication  or use LemonLDAP:NG Handler
+* Ability to Password Protect (Basic), LDAP Authentication, or use LemonLDAP:NG Handler and Authentik Outposts
 * Includes [Nginx Ultimate Bad Bot Blocker](https://github.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker)
 
 ## Maintainer
@@ -52,6 +52,7 @@ This will build a container for [Nginx](https://www.nginx.org), for serving webs
   * [Shell Access](#shell-access)
 * [Support & Maintenance](#support--maintenance)
 * [References](#references)
+* [Security](#security)
 * [License](#license)
 
 ## Installation
@@ -76,6 +77,7 @@ The following image tags are available along with their tagged release based on 
 | latest      | `:latest`      | latest      | `:debian`          |
 | latest      | `:alpine`      | Trixie      | `:debian_trixie`   |
 | edge        | `:alpine_edge` | Bookworm    | `:debian_bookworm` |
+| 3.25        | `:alpine_3.25` |             |                    |
 | 3.24        | `:alpine_3.24` |             |                    |
 | 3.22        | `:alpine_3.22` |             |                    |
 | 3.19        | `:alpine_3.19` |             |                    |
@@ -97,7 +99,7 @@ Example:
 
 `ghcr.io/nfrastack/container-nginx:alpine` or
 
-`ghcr.io/nfrastack/container-nginx:alpine_3.24`
+`ghcr.io/nfrastack/container-nginx:alpine_3.25`
 
 * `latest` will be the most recent commit
 * An optional `tag` may exist that matches the [CHANGELOG](CHANGELOG.md) - These are the safest
@@ -108,9 +110,16 @@ Have a look at the container registries and see what tags are available.
 
 #### Multi-Architecture Support
 
-Images are built for `amd64` by default, with optional support for `arm64` and other architectures.
+Images are built for `amd64` and `arm64`.
 
 ## Configuration
+
+#### Rootless Support
+
+Images run rootless two ways: With a user namespace (rootless Podman, Docker userns-remap) everything works as-is. With `--user UID:GID`, use GID `0` (eg `--user $(id -u):0`) so group writable paths stay accessible. User/Group setup is skipped automatically since you are already that UID. See [base image docs](https://github.com/nfrastack/container-base#running-as-rootless) for details.
+
+Running as root (default)? Set `-e CONTAINER_USER_NGINX=UID` (see [Users and Groups](#users-and-groups)) to match your host UID so bindmounted files come out owned correctly.
+
 
 ### Quick Start
 
@@ -631,6 +640,12 @@ For debugging and maintenance, `bash` and `sh` are available in the container.
 ## References
 
 * <https://nginx.org/>
+
+## Security
+
+Do not report security issues in the public issue tracker. See
+[SECURITY.md](SECURITY.md) for the private reporting channels, what is in
+scope, and our disclosure policy.
 
 ## License
 

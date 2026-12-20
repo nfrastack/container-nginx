@@ -1,0 +1,135 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = nginx
+manifest_version = 1
+
+[step.nginx-logs-args]
+op = write_file
+file = /container/state/nfx/nginx-logs.args
+owner = root:root
+mode = 0600
+text = -f
+text = --poll
+text = 1s
+text = --prefix
+text = name
+text = ${NGINX_LOG_ACCESS_PATH}/*-access.log
+text = ${NGINX_LOG_ERROR_PATH}/*-error.log
+text = ${NGINX_LOG_BLOCKED_PATH}/*-blocked.log
+on-fail = warn
+
+[step.nginx-logs-default-off]
+op = write_file
+file = /container/run/available/11-nginx-logs/down
+owner = root:root
+mode = 0644
+text =
+on-fail = warn
+
+[step.nginx-logs-console]
+[if:${LOG_TYPE,,}=console]
+op = remove
+path = /container/run/available/11-nginx-logs/down
+on-fail = warn
+
+[step.nginx-logs-both]
+[if:${LOG_TYPE,,}=both]
+op = remove
+path = /container/run/available/11-nginx-logs/down
+on-fail = warn
+
+[step.bootstrap_filesystem]
+op = call
+func = nginx_bootstrap_filesystem
+on-fail = exit
+
+[step.disable_nginx]
+op = call
+func = nginx_disable_nginx
+on-fail = exit
+
+[step.normalize_options]
+op = call
+func = nginx_normalize_options
+on-fail = exit
+
+[step.resolve_proxy_urls]
+op = transform_var
+from = env
+vars = NGINX_PROXY_URL,NGINX_SITE_*_PROXY_URL
+
+[step.normalize_nginx_bools]
+op = transform_var
+from = bool
+as = onoff
+case = lower
+vars = NGINX_ENABLE_MULTI_ACCEPT,NGINX_ENABLE_PCRE_JIT,NGINX_ENABLE_PROXY_BUFFERING,NGINX_ENABLE_RESET_TIMEDOUT_CONNECTION,NGINX_ENABLE_SENDFILE,NGINX_ENABLE_SERVER_TOKENS,NGINX_ENABLE_TCPNODELAY,NGINX_ENABLE_TCPNOPUSH
+
+[step.server_configure]
+op = call
+func = nginx_server_configure
+on-fail = exit
+
+[step.configure_cache_open_file]
+op = call
+func = nginx_configure_cache_open_file
+on-fail = exit
+
+[step.configure_compression]
+op = call
+func = nginx_configure_compression
+on-fail = exit
+
+[step.configure_ddos_protection]
+op = call
+func = nginx_configure_ddos_protection
+on-fail = exit
+
+[step.configure_tokens]
+op = call
+func = nginx_configure_tokens
+on-fail = exit
+
+[step.configure_metrics]
+op = call
+func = nginx_configure_metrics
+on-fail = exit
+
+[step.configure_resolver]
+op = call
+func = nginx_configure_resolver
+on-fail = exit
+
+[step.configure_reverse_proxy]
+op = call
+func = nginx_configure_reverse_proxy
+on-fail = exit
+
+[step.configure_tls]
+op = call
+func = nginx_configure_tls
+on-fail = exit
+
+[step.configure_acme]
+op = call
+func = nginx_configure_acme
+on-fail = exit
+
+[step.configure_includes]
+op = call
+func = nginx_configure_includes
+on-fail = exit
+
+[step.configure_authentik]
+op = call
+func = nginx_configure_authentik
+on-fail = exit
+
+[step.configure_sites]
+op = call
+func = nginx_configure_sites
+on-fail = exit
+

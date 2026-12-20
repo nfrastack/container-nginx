@@ -1,0 +1,4485 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = nginx-functions
+manifest_version = 1
+
+[func.nginx_bootstrap_filesystem]
+[func.nginx_bootstrap_filesystem.body.ensure-dirs]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d,${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http,${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/events
+owner = root:${NGINX_GROUP}
+mode = 750
+on-fail = exit
+
+[func.nginx_disable_nginx]
+[func.nginx_disable_nginx.body.disabled-nginx]
+[if:ENABLE_NGINX=false]
+op = service_stop
+name = 10-nginx
+[func.nginx_disable_nginx.body.disabled-reload]
+[if:ENABLE_NGINX=false]
+op = service_stop
+name = 12-nginx-config-reload
+[func.nginx_disable_nginx.body.disabled-cleanup]
+[if:ENABLE_NGINX=false]
+op = exec
+command = rm -rf /container/logrotate/nginx* /etc/fluent-bit/conf.d/nginx* /etc/logrotate.d/nginx* /etc/zabbix/*/nginx*
+timeout = 30s
+on-fail = warn
+
+[func.nginx_normalize_options]
+[func.nginx_normalize_options.body.norm-multi_accept-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_MULTI_ACCEPT=true]
+op = env
+set = NGINX_ENABLE_MULTI_ACCEPT=on
+[func.nginx_normalize_options.body.norm-multi_accept-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_MULTI_ACCEPT=false]
+op = env
+set = NGINX_ENABLE_MULTI_ACCEPT=off
+[func.nginx_normalize_options.body.norm-sendfile-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_SENDFILE=true]
+op = env
+set = NGINX_ENABLE_SENDFILE=on
+[func.nginx_normalize_options.body.norm-sendfile-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_SENDFILE=false]
+op = env
+set = NGINX_ENABLE_SENDFILE=off
+[func.nginx_normalize_options.body.norm-pcre-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_PCRE_JIT=true]
+op = env
+set = NGINX_ENABLE_PCRE_JIT=on
+[func.nginx_normalize_options.body.norm-pcre-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_PCRE_JIT=false]
+op = env
+set = NGINX_ENABLE_PCRE_JIT=off
+[func.nginx_normalize_options.body.norm-tcpnodelay-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_TCPNODELAY=true]
+op = env
+set = NGINX_ENABLE_TCPNODELAY=on
+[func.nginx_normalize_options.body.norm-tcpnodelay-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_TCPNODELAY=false]
+op = env
+set = NGINX_ENABLE_TCPNODELAY=off
+[func.nginx_normalize_options.body.norm-tcpnopush-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_TCPNOPUSH=true]
+op = env
+set = NGINX_ENABLE_TCPNOPUSH=on
+[func.nginx_normalize_options.body.norm-tcpnopush-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_TCPNOPUSH=false]
+op = env
+set = NGINX_ENABLE_TCPNOPUSH=off
+[func.nginx_normalize_options.body.norm-reset-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_RESET_TIMEDOUT_CONNECTION=true]
+op = env
+set = NGINX_ENABLE_RESET_TIMEDOUT_CONNECTION=on
+[func.nginx_normalize_options.body.norm-reset-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_RESET_TIMEDOUT_CONNECTION=false]
+op = env
+set = NGINX_ENABLE_RESET_TIMEDOUT_CONNECTION=off
+[func.nginx_normalize_options.body.norm-proxy_buffering-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_PROXY_BUFFERING=true]
+op = env
+set = NGINX_ENABLE_PROXY_BUFFERING=on
+[func.nginx_normalize_options.body.norm-proxy_buffering-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_PROXY_BUFFERING=false]
+op = env
+set = NGINX_ENABLE_PROXY_BUFFERING=off
+[func.nginx_normalize_options.body.norm-tokens-on]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_SERVER_TOKENS=true]
+op = env
+set = NGINX_ENABLE_SERVER_TOKENS=on
+[func.nginx_normalize_options.body.norm-tokens-off]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_SERVER_TOKENS=false]
+op = env
+set = NGINX_ENABLE_SERVER_TOKENS=off
+
+[func.nginx_server_configure]
+[func.nginx_server_configure.body.render-server]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/server.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}
+vars = NGINX_CONFIG_PATH,NGINX_CONFIG_FILE,NGINX_GROUP,NGINX_USER
+[func.nginx_server_configure.body.render-events]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/events.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/events/events.conf
+vars = NGINX_CONNECTION_PROCESSING_METHOD,NGINX_ENABLE_MULTI_ACCEPT,NGINX_WORKER_CONNECTIONS
+[func.nginx_server_configure.body.mime-install]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = exec
+command = cp -a /container/data/nginx/templates/server/mime.types.template "${NGINX_MIME_TYPES_PATH%/}/${NGINX_MIME_TYPES_FILE}"
+timeout = 30s
+[func.nginx_server_configure.body.render-mime-types]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-mime_types.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/mime_types.conf
+vars = NGINX_MIME_TYPE_DEFAULT,NGINX_MIME_TYPES_PATH,NGINX_MIME_TYPES_FILE
+[func.nginx_server_configure.body.render-client]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-client.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/client.conf
+vars = NGINX_CLIENT_BODY_BUFFER_SIZE,NGINX_UPLOAD_MAX_SIZE
+[func.nginx_server_configure.body.render-fastcgi-buffers]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-fastcgi_buffers.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/fastcgi_buffers.conf
+vars = NGINX_FASTCGI_BUFFERS,NGINX_FASTCGI_BUFFER_SIZE
+[func.nginx_server_configure.body.render-sendfile]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-sendfile.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/sendfile.conf
+vars = NGINX_ENABLE_SENDFILE
+[func.nginx_server_configure.body.render-keepalive]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-keepalive.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/keepalive.conf
+vars = NGINX_KEEPALIVE_REQUESTS,NGINX_KEEPALIVE_TIMEOUT
+[func.nginx_server_configure.body.render-log-formats]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-log_formats.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/log_formats.conf
+[func.nginx_server_configure.body.render-pcre]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/server-pcre_jit.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/pcre_jit.conf
+vars = NGINX_ENABLE_PCRE_JIT
+[func.nginx_server_configure.body.render-tcp]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-tcp.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/tcp.conf
+vars = NGINX_ENABLE_TCPNOPUSH,NGINX_ENABLE_TCPNODELAY
+[func.nginx_server_configure.body.render-hash-proxy]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-hash-proxy_headers.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/hash-proxy_headers.conf
+vars = NGINX_PROXY_HEADERS_HASH_MAX_SIZE,NGINX_PROXY_HEADERS_HASH_BUCKET_SIZE
+[func.nginx_server_configure.body.render-hash-server]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-hash-server_names.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/hash-server_names.conf
+vars = NGINX_SERVER_NAMES_HASH_BUCKET_SIZE
+[func.nginx_server_configure.body.render-timeouts]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-timeouts.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/timeouts.conf
+vars = NGINX_CLIENT_BODY_TIMEOUT,NGINX_ENABLE_RESET_TIMEDOUT_CONNECTION,NGINX_SEND_TIMEOUT
+[func.nginx_server_configure.body.blockbots-dir]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = create_folder
+path = ${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH}
+owner = root:${NGINX_GROUP}
+mode = 750
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-sed]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = exec
+command = sed -i -e "s|/etc/nginx/bots.d/|/container/data/nginx/blockbots/|g" -e "s|/container/data/nginx/blockbots/bad-referrer-words.conf|${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/bad-referrer-words.conf|g" -e "s|/container/data/nginx/blockbots/blacklist-ips.conf|${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/blacklist-ips.conf|g" -e "s|/container/data/nginx/blockbots/blacklist-user-agents.conf|${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/blacklist-user-agents.conf|g" -e "s|/container/data/nginx/blockbots/whitelist-domains.conf|${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/whitelist-domains.conf|g" -e "s|/container/data/nginx/blockbots/whitelist-ips.conf|${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/whitelist-ips.conf|g" /container/data/nginx/blockbots/globalblacklist.conf
+timeout = 30s
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-seed]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = loop
+from = list:bad-referrer-words,blacklist-ips,blacklist-user-agents,custom-bad-referrers,whitelist-ips,whitelist-domains
+item = BBNAME
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-seed.body.dest]
+op = env
+set = _BB_DEST=${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/${ITEM}.conf
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-seed.body.copy]
+[if:file:${_BB_DEST}=missing]
+op = exec
+command = cp -a /container/data/nginx/blockbots/${ITEM}.conf ${_BB_DEST}
+timeout = 30s
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-custom]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = loop
+from = files:/container/data/nginx/blockbots-custom/*
+item = BBCUSTOM
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-custom.body.dest]
+op = env
+set = _BB_CDEST=${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/${ITEM##*/}
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-custom.body.copy]
+op = exec
+command = cp -a ${ITEM} ${_BB_CDEST}
+timeout = 30s
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-whitelist-domains]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = loop
+from = list:${NGINX_BLOCK_BOTS_WHITELIST_DOMAIN}
+item = WLDOMAIN
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-whitelist-domains.body.ensure]
+op = ensure-lines
+file = ${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/whitelist-domains.conf
+text = "~*(?:\b)${ITEM}(?:\b)" 0;
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-whitelist-ips]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = loop
+from = list:${NGINX_BLOCK_BOTS_WHITELIST_IP}
+item = WLIP
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-whitelist-ips.body.ensure]
+op = ensure-lines
+file = ${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/whitelist-ips.conf
+text = ${ITEM} 0;
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-ua-seed]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = env
+set = _BB_UAS=${NGINX_BLOCK_BOTS_BLACKLIST_USER_AGENTS}
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = loop
+from = list:${NGINX_BLOCK_BOTS}
+item = BBGROUP
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-ua-groups.body.all]
+[if:${ITEM,,}=all]
+op = env
+set = _BB_UAS=adidxbot,aolbuild,bingbot,bingpreview,DoCoMo,duckduckgo,facebookexternalhit,facebookplatform,AdsBot-Google,Googlebot,Googlebot-Image,Googlebot-Mobile,Googlebot-News,Googlebot/Test,Googlebot-Video,Google-HTTP-Java-Client,LinkedInBot,Gravityscan,Jakarta Commons,Kraken/0.1,teoma,msnbot,msnbot-media,SAMSUNG,Slackbot,Slackbot-LinkExpanding,slurp,TwitterBot,Wordpress,yahoo
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.aol]
+[if:${ITEM,,}=aol]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}aolbuild
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.bing]
+[if:${ITEM,,}=bing]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}bingbot,bingpreview
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.docomo]
+[if:${ITEM,,}=docomo]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}DoCoMo
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.duckduckgo]
+[if:${ITEM,,}=duckduckgo]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}duckduckgo
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.facebook]
+[if:${ITEM,,}=facebook]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}developers.facebook.com,facebookexternalhit,facebookplatform
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.google]
+[if:${ITEM,,}=google]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}AdsBot-Google,Googlebot,Googlebot-Image,Googlebot-Mobile,Googlebot-News,Googlebot/Test,Googlebot-Video,Google-HTTP-Java-Client
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.linkedin]
+[if:${ITEM,,}=linkedin]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}LinkedInBot
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.misc]
+[if:${ITEM,,}=misc]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}adidxbot,Gravityscan,Kraken/0.1,teoma
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.msn]
+[if:${ITEM,,}=msn]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}msnbot,msnbot-media
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.samsung]
+[if:${ITEM,,}=samsung]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}SAMSUNG
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.slack]
+[if:${ITEM,,}=slack]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}Slackbot,Slackbot-LinkExpanding
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.slurp]
+[if:${ITEM,,}=slurp]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}slurp
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.twitter]
+[if:${ITEM,,}=twitter]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}TwitterBot
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.wordpress]
+[if:${ITEM,,}=wordpress]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}Wordpress
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.yahoo]
+[if:${ITEM,,}=yahoo]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}yahoo
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-groups.body.passthrough]
+[if:${ITEM,,}!=all]
+[if:${ITEM,,}!=aol]
+[if:${ITEM,,}!=bing]
+[if:${ITEM,,}!=docomo]
+[if:${ITEM,,}!=duckduckgo]
+[if:${ITEM,,}!=facebook]
+[if:${ITEM,,}!=google]
+[if:${ITEM,,}!=linkedin]
+[if:${ITEM,,}!=misc]
+[if:${ITEM,,}!=msn]
+[if:${ITEM,,}!=samsung]
+[if:${ITEM,,}!=slack]
+[if:${ITEM,,}!=slurp]
+[if:${ITEM,,}!=twitter]
+[if:${ITEM,,}!=wordpress]
+[if:${ITEM,,}!=yahoo]
+op = env
+set = _BB_UAS=${_BB_UAS:+${_BB_UAS},}${ITEM}
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-ua-apply]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = loop
+from = list:${_BB_UAS}
+item = BBUA
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-ua-apply.body.ensure]
+op = ensure-lines
+file = ${NGINX_BLOCKBOTS_CONFIG_CUSTOM_PATH%/}/blacklist-user-agents.conf
+text = "~*(?:\b)${ITEM}(?:\b)" 3;
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-render]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = render_template
+src = /container/data/nginx/templates/server/server-botblocker.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/botblocker.conf
+on-fail = exit
+[func.nginx_server_configure.body.blockbots-hash-remove]
+[if:NGINX_ENABLE_BLOCK_BOTS=true]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/hash-server_names.conf
+on-fail = warn
+[func.nginx_server_configure.body.blockbots-remove]
+[if:NGINX_ENABLE_BLOCK_BOTS!=true]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/botblocker.conf
+on-fail = warn
+
+[func.nginx_configure_cache_open_file]
+[func.nginx_configure_cache_open_file.body.cache-open-file-norm-on]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_CACHE_OPEN_FILE_ERRORS=true]
+op = env
+set = NGINX_CACHE_OPEN_FILE_ERRORS=on
+[func.nginx_configure_cache_open_file.body.cache-open-file-norm-off]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_CACHE_OPEN_FILE_ERRORS=false]
+op = env
+set = NGINX_CACHE_OPEN_FILE_ERRORS=off
+[func.nginx_configure_cache_open_file.body.cache-open-file-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_CACHE_OPEN_FILE=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-cache-open_file.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/http-cache-open_file.conf
+vars = NGINX_CACHE_OPEN_FILE_ERRORS,NGINX_CACHE_OPEN_FILE_INACTIVE,NGINX_CACHE_OPEN_FILE_MAX,NGINX_CACHE_OPEN_FILE_MIN_USES,NGINX_CACHE_OPEN_FILE_VALID
+[func.nginx_configure_cache_open_file.body.cache-open-file-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_CACHE_OPEN_FILE!=true]
+[if:NGINX_ENABLE_CACHE_OPEN_FILE!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/http-cache-open_file.conf
+
+[func.nginx_configure_compression]
+[func.nginx_configure_compression.body.compression-brotli-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_COMPRESSION_BROTLI=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-compression-brotli.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/compression-brotli.conf
+vars = NGINX_COMPRESSION_BROTLI_LEVEL,NGINX_COMPRESSION_BROTLI_MIN_LENGTH,NGINX_COMPRESSION_BROTLI_TYPES,NGINX_COMPRESSION_BROTLI_WINDOW
+[func.nginx_configure_compression.body.compression-brotli-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_COMPRESSION_BROTLI!=true]
+[if:NGINX_ENABLE_COMPRESSION_BROTLI!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/compression-brotli.conf
+[func.nginx_configure_compression.body.compression-gzip-norm-on]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_COMPRESSION_GZIP_VARY=true]
+op = env
+set = NGINX_COMPRESSION_GZIP_VARY=on
+[func.nginx_configure_compression.body.compression-gzip-norm-off]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_COMPRESSION_GZIP_VARY=false]
+op = env
+set = NGINX_COMPRESSION_GZIP_VARY=off
+[func.nginx_configure_compression.body.compression-gzip-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_COMPRESSION_GZIP=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-compression-gzip.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/compression-gzip.conf
+vars = NGINX_COMPRESSION_GZIP_BUFFERS,NGINX_COMPRESSION_GZIP_DISABLE,NGINX_COMPRESSION_GZIP_HTTP_VERSION,NGINX_COMPRESSION_GZIP_LEVEL,NGINX_COMPRESSION_GZIP_MIN_LENGTH,NGINX_COMPRESSION_GZIP_PROXIED,NGINX_COMPRESSION_GZIP_TYPES,NGINX_COMPRESSION_GZIP_VARY
+[func.nginx_configure_compression.body.compression-gzip-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_COMPRESSION_GZIP!=true]
+[if:NGINX_ENABLE_COMPRESSION_GZIP!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/compression-gzip.conf
+
+[func.nginx_configure_ddos_protection]
+[func.nginx_configure_ddos_protection.body.ddos-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_DDOS_PROTECTION=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-limit-ddos_protection.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/limit-ddos_protection.conf
+vars = NGINX_DDOS_CONNECTIONS_PER_IP,NGINX_DDOS_REQUESTS_PER_IP
+[func.nginx_configure_ddos_protection.body.ddos-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_DDOS_PROTECTION!=true]
+[if:NGINX_ENABLE_DDOS_PROTECTION!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/limit-ddos_protection.conf
+
+[func.nginx_configure_tokens]
+[func.nginx_configure_tokens.body.tokens-stock]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_SERVER_TOKENS=false]
+op = install
+src = /container/data/nginx/templates/server/http-headers-server.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/headers-server.conf
+mode = 644
+on-fail = warn
+[func.nginx_configure_tokens.body.tokens-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = render_template
+src = /container/data/nginx/templates/server/http-tokens.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/tokens.conf
+vars = NGINX_ENABLE_SERVER_TOKENS
+
+[func.nginx_configure_metrics]
+[func.nginx_configure_metrics.body.metrics-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_METRICS=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-metrics.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/metrics.conf
+[func.nginx_configure_metrics.body.metrics-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_METRICS!=true]
+[if:NGINX_ENABLE_METRICS!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/metrics.conf
+
+[func.nginx_configure_resolver]
+[func.nginx_configure_resolver.body.resolver-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_RESOLVER=?*]
+op = render_template
+src = /container/data/nginx/templates/server/http-resolver.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/resolver.conf
+vars = NGINX_RESOLVER
+[func.nginx_configure_resolver.body.resolver-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_RESOLVER=]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/resolver.conf
+
+[func.nginx_configure_reverse_proxy]
+[func.nginx_configure_reverse_proxy.body.reverse-proxy-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_REVERSE_PROXY=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-headers-proxy.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/headers-proxy.conf
+vars = NGINX_REAL_IP_HEADER,NGINX_SET_REAL_IP_FROM
+[func.nginx_configure_reverse_proxy.body.reverse-proxy-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_REVERSE_PROXY!=true]
+[if:NGINX_ENABLE_REVERSE_PROXY!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/headers-proxy.conf
+
+[func.nginx_configure_reverse_proxy.body.proxy-buffer-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_PROXY_BUFFERING=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-proxy-buffer.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/proxy-buffer.conf
+vars = NGINX_ENABLE_PROXY_BUFFERING,NGINX_PROXY_BUFFERS,NGINX_PROXY_BUFFER_SIZE,NGINX_PROXY_BUSY_BUFFERS_SIZE
+[func.nginx_configure_reverse_proxy.body.proxy-buffer-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_PROXY_BUFFERING!=true]
+[if:NGINX_ENABLE_PROXY_BUFFERING!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/proxy-buffer.conf
+
+[func.nginx_configure_tls]
+[func.nginx_configure_tls.body.tls-seed]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_HTTPS=true]
+op = env
+set = TLS_ANY=true
+[func.nginx_configure_tls.body.tls-scan]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = loop
+from = scan:^NGINX_SITE_.*_ENABLE_HTTPS$
+item = TLSITEM
+on-fail = exit
+
+[func.nginx_configure_tls.body.tls-scan.body.latch]
+[if:ITEM.VALUE=true]
+op = env
+set = TLS_ANY=true
+
+[func.nginx_configure_tls.body.tls-norm-verify-on]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_TLS_VERIFY_CLIENT=true]
+op = env
+set = NGINX_TLS_VERIFY_CLIENT=on
+[func.nginx_configure_tls.body.tls-norm-verify-off]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_TLS_VERIFY_CLIENT=false]
+op = env
+set = NGINX_TLS_VERIFY_CLIENT=off
+[func.nginx_configure_tls.body.tls-norm-ciphers-on]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_TLS_PREFER_SERVER_CIPHERS=true]
+op = env
+set = NGINX_TLS_PREFER_SERVER_CIPHERS=on
+[func.nginx_configure_tls.body.tls-norm-ciphers-off]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_TLS_PREFER_SERVER_CIPHERS=false]
+op = env
+set = NGINX_TLS_PREFER_SERVER_CIPHERS=off
+[func.nginx_configure_tls.body.tls-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:TLS_ANY=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-tls.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/tls.conf
+vars = NGINX_TLS_ECDH_CURVE,NGINX_TLS_CIPHERS,NGINX_TLS_PREFER_SERVER_CIPHERS,NGINX_TLS_PROTOCOLS,NGINX_TLS_CLIENT_CERT_FILE,NGINX_TLS_VERIFY_CLIENT,NGINX_TLS_VERIFY_DEPTH,NGINX_TLS_SESSION_TIMEOUT,NGINX_TLS_SESSION_CACHE
+[func.nginx_configure_tls.body.tls-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:TLS_ANY!=true]
+[if:TLS_ANY!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/tls.conf
+
+[func.nginx_configure_tls.body.tls-dhparam-dir]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:TLS_ANY=true]
+[if:NGINX_TLS_PROTOCOLS!=TLSv1.3]
+[if:NGINX_TLS_DH_PARAM_FILE=?*]
+op = create_folder
+path = ${NGINX_TLS_DH_PARAM_FILE%/*}
+owner = root:${NGINX_GROUP}
+mode = 750
+on-fail = exit
+[func.nginx_configure_tls.body.tls-dhparam-gen]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:TLS_ANY=true]
+[if:NGINX_TLS_PROTOCOLS!=TLSv1.3]
+[if:NGINX_TLS_DH_PARAM_FILE=?*]
+[if:file:${NGINX_TLS_DH_PARAM_FILE}=missing]
+op = exec
+command = openssl dhparam -out "${NGINX_TLS_DH_PARAM_FILE}" ${NGINX_TLS_DH_PARAM_BITS}
+timeout = 900s
+[func.nginx_configure_tls.body.tls-dhparam-append]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:TLS_ANY=true]
+[if:NGINX_TLS_PROTOCOLS!=TLSv1.3]
+[if:NGINX_TLS_DH_PARAM_FILE=?*]
+op = ensure-lines
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/tls.conf
+text = ssl_dhparam ${NGINX_TLS_DH_PARAM_FILE};
+match = ssl_dhparam
+
+[func.nginx_configure_acme]
+[func.nginx_configure_acme.body.acme-enabled]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+op = env
+set = ACME_CHALLENGE=http-01
+[func.nginx_configure_acme.body.acme-challenge-tls]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ACME_CHALLENGE=tls-alpn-01]
+[if:NGINX_ACME_CHALLENGE=tls-alpn]
+[if:NGINX_ACME_CHALLENGE=tls]
+op = env
+set = ACME_CHALLENGE=tls-alpn-01
+[func.nginx_configure_acme.body.acme-challenge-garbage]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ACME_CHALLENGE!=http-01]
+[if:NGINX_ACME_CHALLENGE!=http]
+[if:NGINX_ACME_CHALLENGE!=tls-alpn-01]
+[if:NGINX_ACME_CHALLENGE!=tls-alpn]
+[if:NGINX_ACME_CHALLENGE!=tls]
+op = message
+level = warn
+text = Unsupported ACME challenge '${NGINX_ACME_CHALLENGE}', falling back to http-01
+
+[func.nginx_configure_acme.body.acme-resolver-default]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_RESOLVER=]
+op = env
+set = NGINX_RESOLVER=1.1.1.1 8.8.8.8
+[func.nginx_configure_acme.body.acme-resolver-note]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_RESOLVER=1.1.1.1 8.8.8.8]
+op = message
+level = warn
+text = ACME needs a resolver; defaulting to public resolvers
+
+[func.nginx_configure_acme.body.acme-statedir]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_STATE_PATH=?*]
+op = create_folder
+path = ${NGINX_ACME_STATE_PATH}
+owner = root:${NGINX_GROUP}
+mode = 750
+on-fail = exit
+
+[func.nginx_configure_acme.body.acme-no-issuer]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=]
+op = message
+level = warn
+text = NGINX_ENABLE_ACME is true but NGINX_ACME_ISSUER_URI is not set; skipping ACME issuer creation
+[func.nginx_configure_acme.body.acme-no-issuer-clean]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+
+[func.nginx_configure_acme.body.acme-shared-zone]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+[if:NGINX_ACME_SHARED_ZONE=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+text = acme_shared_zone zone=${NGINX_ACME_SHARED_ZONE};
+[func.nginx_configure_acme.body.acme-open]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = acme_issuer ${NGINX_ACME_ISSUER_NAME} {
+[func.nginx_configure_acme.body.acme-uri]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = "    uri ${NGINX_ACME_ISSUER_URI};"
+[func.nginx_configure_acme.body.acme-challenge]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = "    challenge ${ACME_CHALLENGE};"
+[func.nginx_configure_acme.body.acme-contact]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+[if:NGINX_ACME_CONTACT=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = "    contact ${NGINX_ACME_CONTACT};"
+[func.nginx_configure_acme.body.acme-state-path]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+[if:NGINX_ACME_STATE_PATH=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = "    state_path ${NGINX_ACME_STATE_PATH%/};"
+[func.nginx_configure_acme.body.acme-tos]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ACCEPT_TOS=true]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = "    accept_terms_of_service;"
+[func.nginx_configure_acme.body.acme-close]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_ACME=true]
+[if:NGINX_ACME_ISSUER_URI=?*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/acme.conf
+append = true
+text = }
+
+[func.nginx_configure_includes]
+[func.nginx_configure_includes.body.includes-root]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SERVER_INCLUDE_CONFIGURATION_ROOT=?*]
+op = loop
+from = list:${NGINX_SERVER_INCLUDE_CONFIGURATION_ROOT}
+item = INCPATH
+on-fail = exit
+
+[func.nginx_configure_includes.body.includes-root.body.link]
+op = symlink
+src = ${ITEM}
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/include-${ITEM.INDEX}-${ITEM##*/}
+on-fail = warn
+[func.nginx_configure_includes.body.includes-http]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SERVER_INCLUDE_CONFIGURATION_HTTP=?*]
+op = loop
+from = list:${NGINX_SERVER_INCLUDE_CONFIGURATION_HTTP}
+item = INCPATH
+on-fail = exit
+
+[func.nginx_configure_includes.body.includes-http.body.link]
+op = symlink
+src = ${ITEM}
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/include-${ITEM.INDEX}-${ITEM##*/}
+on-fail = warn
+[func.nginx_configure_includes.body.includes-events]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SERVER_INCLUDE_CONFIGURATION_EVENTS=?*]
+op = loop
+from = list:${NGINX_SERVER_INCLUDE_CONFIGURATION_EVENTS}
+item = INCPATH
+on-fail = exit
+
+[func.nginx_configure_includes.body.includes-events.body.link]
+op = symlink
+src = ${ITEM}
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/events/include-${ITEM.INDEX}-${ITEM##*/}
+on-fail = warn
+
+[func.nginx_configure_authentik]
+[func.nginx_configure_authentik.body.authentik-seed]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_AUTHENTICATION_TYPE=authentik]
+op = env
+set = AUTHENTIK_ANY=true
+[func.nginx_configure_authentik.body.authentik-scan]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+op = loop
+from = scan:^NGINX_SITE_.*_AUTHENTICATION_TYPE$
+item = AUTHITEM
+on-fail = exit
+
+[func.nginx_configure_authentik.body.authentik-scan.body.latch]
+[if:ITEM.VALUE=authentik]
+op = env
+set = AUTHENTIK_ANY=true
+
+[func.nginx_configure_authentik.body.log-formats-authentik-render]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:AUTHENTIK_ANY=true]
+op = render_template
+src = /container/data/nginx/templates/server/http-log_formats-authentik.template
+dest = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/log_formats-authentik.conf
+[func.nginx_configure_authentik.body.log-formats-authentik-remove]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:AUTHENTIK_ANY!=true]
+[if:AUTHENTIK_ANY!=yes]
+op = remove
+path = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/http/log_formats-authentik.conf
+
+[func.nginx_configure_sites]
+[func.nginx_configure_sites.body.sites-default-empty]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SITE_ENABLED=]
+op = env
+set = NGINX_SITE_ENABLED=default
+[func.nginx_configure_sites.body.sites-default-null]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SITE_ENABLED=null]
+op = env
+set = NGINX_SITE_ENABLED=default
+
+[func.nginx_configure_sites.body.sites-explicit]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SITE_ENABLED=?*]
+[if:NGINX_SITE_ENABLED!=null]
+[if:NGINX_ENABLE_APPLICATION_CONFIGURATION=true]
+op = loop
+from = list:${NGINX_SITE_ENABLED}
+item = SITE
+on-fail = exit
+
+[func.nginx_configure_sites.body.sites-explicit.body.skip-all]
+[if:ITEM=all]
+op = message
+level = debug
+text = Site list contains all; files enumeration covers it
+
+[func.nginx_configure_sites.body.sites-explicit.body.site]
+[if:ITEM!=all]
+op = env
+set = SITE=${ITEM}
+
+[func.nginx_configure_sites.body.sites-explicit.body.call]
+[if:ITEM!=all]
+op = call
+func = site-section
+set = SITE=${SITE}
+[func.nginx_configure_sites.body.sites-all]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_SITE_ENABLED=?*]
+[if:NGINX_SITE_ENABLED!=null]
+[if:NGINX_ENABLE_APPLICATION_CONFIGURATION=true]
+op = lоop
+from = files:${NGINX_CONFIG_PATH%/}/sites.available/*.conf
+item = SITEFILE
+on-fail = exit
+
+[func.nginx_configure_sites.body.sites-all.body.base]
+op = env
+set = SITEBASE=${ITEM##*/}
+
+[func.nginx_configure_sites.body.sites-all.body.site]
+op = env
+set = SITE=${SITEBASE%.conf}
+
+[func.nginx_configure_sites.body.sites-all.body.call]
+op = call
+func = site-section
+set = SITE=${SITE}
+
+[func.nginx_configure_sites.body.sites-appconfig-off]
+[if:ENABLE_NGINX!=false]
+[if:file:${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}=missing]
+[if:file:/container/state/restart=missing]
+[if:NGINX_ENABLE_APPLICATION_CONFIGURATION!=true]
+op = message
+level = notice
+text = Disabled automated site configuration routines
+
+[func.site-section]
+param = SITE
+
+[func.site-section.body.10-bootstrap-conf]
+[if:file:${NGINX_CONFIG_PATH%/}/sites.available/${SITE}.conf=missing]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.available/${SITE}.conf
+text = include sites.enabled/${SITE}/server-pre/*.conf;
+text = server {
+text =     include sites.enabled/${SITE}/server-begin/*.conf;
+text =     include sites.enabled/${SITE}/location-pre/*.conf;
+text =     include sites.enabled/${SITE}/location/*.conf;
+text =     include sites.enabled/${SITE}/location-post/*.conf;
+text =     include sites.enabled/${SITE}/server-end/*.conf;
+text = }
+text = include sites.enabled/${SITE}/server-post/*.conf;
+
+[func.site-section.body.20-fragdirs]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-pre,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-post,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-end,${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-post
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 755
+
+[func.site-section.body.30-link-data]
+op = loop
+from = list:server-pre server-begin location-pre location location-post server-end server-post
+item = FRAG
+
+[func.site-section.body.30-link-data.body.files]
+op = lоop
+from = files:/container/data/nginx/sites.available/${SITE}/${FRAG}/*
+item = FRAGFILE
+
+[func.site-section.body.30-link-data.body.files.body.link]
+op = symlink
+src = ${FRAGFILE}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/${FRAG}/${FRAGFILE##*/}
+on-fail = warn
+
+[func.site-section.body.40-link-config]
+op = loop
+from = list:server-pre server-begin location-pre location location-post server-end server-post
+item = FRAG
+
+[func.site-section.body.40-link-config.body.files]
+op = lоop
+from = files:${NGINX_CONFIG_PATH%/}/sites.available/${SITE}/${FRAG}/*
+item = FRAGFILE
+
+[func.site-section.body.40-link-config.body.files.body.link]
+op = symlink
+src = ${FRAGFILE}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/${FRAG}/${FRAGFILE##*/}
+on-fail = warn
+
+[func.site-section.body.50-link-legacy]
+op = loop
+from = list:server-pre server-begin location-pre location location-post server-end server-post
+item = FRAG
+
+[func.site-section.body.50-link-legacy.body.files]
+op = lоop
+from = files:/container/data/nginx/${FRAG}/*
+item = FRAGFILE
+
+[func.site-section.body.50-link-legacy.body.files.body.link]
+op = symlink
+src = ${FRAGFILE}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/${FRAG}/${FRAGFILE##*/}
+on-fail = warn
+
+[func.site-section.body.60-enable]
+op = symlink
+src = ${NGINX_CONFIG_PATH%/}/sites.available/${SITE}.conf
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}.conf
+on-fail = warn
+
+[func.site-section.body.70-allow-seed]
+op = env
+set = _ALLOW=
+
+[func.site-section.body.71-allow-site]
+[if:NGINX_SITE_${SITE}_ALLOW_DEFAULTS!=]
+[if:NGINX_SITE_${SITE}_ALLOW_DEFAULTS!=null]
+[if:NGINX_SITE_${SITE}_ALLOW_DEFAULTS!=none]
+[if:NGINX_SITE_${SITE}_ALLOW_DEFAULTS!=unset]
+op = env
+set = _ALLOW=${NGINX_SITE_${SITE}_ALLOW_DEFAULTS}
+
+[func.site-section.body.72-allow-global]
+[if:_ALLOW=]
+[if:NGINX_ALLOW_DEFAULTS!=]
+op = env
+set = _ALLOW=${NGINX_ALLOW_DEFAULTS}
+
+[func.site-section.body.73-allow-true]
+[if:_ALLOW=]
+op = env
+set = _ALLOW=true
+
+[func.site-section.body.80-mode-seed]
+op = env
+set = _SITE_MODE=
+
+[func.site-section.body.81-mode-site]
+[if:NGINX_SITE_${SITE}_MODE!=]
+[if:NGINX_SITE_${SITE}_MODE!=null]
+[if:NGINX_SITE_${SITE}_MODE!=none]
+[if:NGINX_SITE_${SITE}_MODE!=unset]
+op = env
+set = _SITE_MODE=${NGINX_SITE_${SITE}_MODE}
+
+[func.site-section.body.82-mode-global]
+[if:_SITE_MODE=]
+[if:NGINX_MODE!=]
+op = env
+set = _SITE_MODE=${NGINX_MODE}
+
+[func.site-section.body.83-mode-normal]
+[if:_SITE_MODE=]
+op = env
+set = _SITE_MODE=normal
+
+[func.site-section.body.90-http-en-seed]
+op = env
+set = _HTTP_EN=
+
+[func.site-section.body.91-http-en-site]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP!=]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP!=unset]
+op = env
+set = _HTTP_EN=${NGINX_SITE_${SITE}_ENABLE_HTTP}
+
+[func.site-section.body.92-http-en-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP=]
+op = env
+set = _HTTP_EN=${NGINX_ENABLE_HTTP}
+
+[func.site-section.body.93-https-en-seed]
+op = env
+set = _HTTPS_EN=
+
+[func.site-section.body.94-https-en-site]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTPS!=]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTPS!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTPS!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTPS!=unset]
+op = env
+set = _HTTPS_EN=${NGINX_SITE_${SITE}_ENABLE_HTTPS}
+
+[func.site-section.body.95-https-en-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTPS=]
+op = env
+set = _HTTPS_EN=${NGINX_ENABLE_HTTPS}
+
+[func.site-section.body.96-acme-en-seed]
+op = env
+set = _ACME_EN=
+
+[func.site-section.body.97-acme-en-site]
+[if:NGINX_SITE_${SITE}_ACME_ENABLE!=]
+[if:NGINX_SITE_${SITE}_ACME_ENABLE!=null]
+[if:NGINX_SITE_${SITE}_ACME_ENABLE!=none]
+[if:NGINX_SITE_${SITE}_ACME_ENABLE!=unset]
+op = env
+set = _ACME_EN=${NGINX_SITE_${SITE}_ACME_ENABLE}
+
+[func.site-section.body.98-acme-en-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ACME_ENABLE=]
+op = env
+set = _ACME_EN=${NGINX_ENABLE_ACME}
+
+[func.site-section.body.99-acme-challenge-seed]
+op = env
+set = _ACME_CHALLENGE=
+
+[func.site-section.body.100-acme-challenge-http]
+[if:NGINX_ACME_CHALLENGE=http-01]
+[if:NGINX_ACME_CHALLENGE=http]
+[if:NGINX_ACME_CHALLENGE=HTTP-01]
+[if:NGINX_ACME_CHALLENGE=HTTP]
+op = env
+set = _ACME_CHALLENGE=http-01
+
+[func.site-section.body.101-acme-challenge-tls]
+[if:NGINX_ACME_CHALLENGE=tls-alpn-01]
+[if:NGINX_ACME_CHALLENGE=tls-alpn]
+[if:NGINX_ACME_CHALLENGE=tls]
+[if:NGINX_ACME_CHALLENGE=TLS-ALPN-01]
+[if:NGINX_ACME_CHALLENGE=TLS-ALPN]
+[if:NGINX_ACME_CHALLENGE=TLS]
+op = env
+set = _ACME_CHALLENGE=tls-alpn-01
+
+[func.site-section.body.102-acme-challenge-default]
+[if:_ACME_CHALLENGE=]
+op = env
+set = _ACME_CHALLENGE=http-01
+
+[func.site-section.body.103-https-implied]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+[if:_HTTPS_EN!=true]
+[if:_HTTPS_EN!=yes]
+op = env
+set = _HTTPS_EN=TRUE
+info = ACME enabled; enabling HTTPS for site ${SITE}
+
+[func.site-section.body.104-http-implied]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+[if:_ACME_CHALLENGE=http-01]
+[if:_HTTP_EN!=true]
+[if:_HTTP_EN!=yes]
+op = env
+set = _HTTP_EN=TRUE
+info = ACME http-01 enabled; enabling HTTP for site ${SITE}
+
+[func.site-section.body.105-listener-none]
+[if:_HTTP_EN!=true]
+[if:_HTTP_EN!=yes]
+[if:_HTTPS_EN!=true]
+[if:_HTTPS_EN!=yes]
+[if:_ALLOW!=true]
+[if:_ALLOW!=yes]
+op = require
+var = _LISTENER_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: HTTP and HTTPS disabled with allow_defaults false; site will not be served
+
+[func.site-section.body.106-http-port-seed]
+op = env
+set = _HTTP_PORT=
+
+[func.site-section.body.107-http-port-site]
+[if:NGINX_SITE_${SITE}_HTTP_LISTEN_PORT!=]
+[if:NGINX_SITE_${SITE}_HTTP_LISTEN_PORT!=null]
+[if:NGINX_SITE_${SITE}_HTTP_LISTEN_PORT!=none]
+[if:NGINX_SITE_${SITE}_HTTP_LISTEN_PORT!=unset]
+op = env
+set = _HTTP_PORT=${NGINX_SITE_${SITE}_HTTP_LISTEN_PORT}
+
+[func.site-section.body.108-http-port-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_HTTP_LISTEN_PORT=]
+[if:NGINX_HTTP_LISTEN_PORT!=]
+op = env
+set = _HTTP_PORT=${NGINX_HTTP_LISTEN_PORT}
+
+[func.site-section.body.109-http-port-fallback]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_HTTP_LISTEN_PORT=]
+[if:NGINX_HTTP_LISTEN_PORT=]
+[if:NGINX_LISTEN_PORT!=]
+op = env
+set = _HTTP_PORT=${NGINX_LISTEN_PORT}
+
+[func.site-section.body.110-http-extra-seed]
+op = env
+set = _site_http_extras=
+
+[func.site-section.body.111-http-extra-site]
+[if:NGINX_SITE_${SITE}_HTTP_EXTRA!=]
+op = env
+set = _site_http_extras=${NGINX_SITE_${SITE}_HTTP_EXTRA}
+
+[func.site-section.body.112-tohttps-seed]
+op = env
+set = _TOHTTPS=
+
+[func.site-section.body.112-tohttps-site]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP_TO_HTTPS!=]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP_TO_HTTPS!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP_TO_HTTPS!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP_TO_HTTPS!=unset]
+op = env
+set = _TOHTTPS=${NGINX_SITE_${SITE}_ENABLE_HTTP_TO_HTTPS}
+
+[func.site-section.body.112-tohttps-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP_TO_HTTPS=]
+op = env
+set = _TOHTTPS=${NGINX_ENABLE_HTTP_TO_HTTPS}
+
+[func.site-section.body.112-http-extra-redirect]
+[if:_HTTP_EN=true]
+[if:_HTTP_EN=yes]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_TOHTTPS=true]
+[if:_TOHTTPS=yes]
+op = env
+set = _HTTP_EXTRA=return 301 https://$host$request_uri;${_HTTP_EXTRA}
+
+[func.site-section.body.113-http-extra-acme-exempt]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+[if:_ACME_CHALLENGE=http-01]
+[if:_HTTP_EN=true]
+[if:_HTTP_EN=yes]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+op = env
+set = _HTTP_EXTRA=if ($request_uri !~ ^/.well-known/acme-challenge/) { return 301 https://$host$request_uri; }${_HTTP_EXTRA}
+
+[func.site-section.body.114-http-listen-seed]
+op = env
+set = _site_http_listen=
+set = _site_http_port=
+
+[func.site-section.body.115-http-listen-build]
+[if:_HTTP_EN=true]
+[if:_HTTP_EN=yes]
+[if:_HTTP_PORT!=]
+op = env
+set = _site_http_listen=listen ${_HTTP_PORT};
+set = _site_http_port=${_HTTP_PORT}
+
+[func.site-section.body.116-http-render]
+[if:_site_http_listen!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-listen-http.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/10-http.conf
+vars = _site_http_listen,_site_http_port,_site_http_extras
+
+[func.site-section.body.120-https-port-seed]
+op = env
+set = _HTTPS_PORT=
+
+[func.site-section.body.121-https-port-site]
+[if:NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT!=]
+[if:NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT!=null]
+[if:NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT!=none]
+[if:NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT!=unset]
+op = env
+set = _HTTPS_PORT=${NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT}
+
+[func.site-section.body.122-https-port-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT=]
+[if:NGINX_HTTPS_LISTEN_PORT!=]
+op = env
+set = _HTTPS_PORT=${NGINX_HTTPS_LISTEN_PORT}
+
+[func.site-section.body.123-https-port-fallback]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_HTTPS_LISTEN_PORT=]
+[if:NGINX_HTTPS_LISTEN_PORT=]
+[if:NGINX_LISTEN_PORT!=]
+op = env
+set = _HTTPS_PORT=${NGINX_LISTEN_PORT}
+
+[func.site-section.body.124-cert-seed]
+op = env
+set = _CERT=
+
+[func.site-section.body.125-cert-site]
+[if:NGINX_SITE_${SITE}_TLS_CERT_FILE!=]
+[if:NGINX_SITE_${SITE}_TLS_CERT_FILE!=null]
+[if:NGINX_SITE_${SITE}_TLS_CERT_FILE!=none]
+[if:NGINX_SITE_${SITE}_TLS_CERT_FILE!=unset]
+op = env
+set = _CERT=${NGINX_SITE_${SITE}_TLS_CERT_FILE}
+
+[func.site-section.body.126-cert-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_TLS_CERT_FILE=]
+[if:NGINX_TLS_CERT_FILE!=]
+op = env
+set = _CERT=${NGINX_TLS_CERT_FILE}
+
+[func.site-section.body.127-key-seed]
+op = env
+set = _KEY=
+
+[func.site-section.body.128-key-site]
+[if:NGINX_SITE_${SITE}_TLS_KEY_FILE!=]
+[if:NGINX_SITE_${SITE}_TLS_KEY_FILE!=null]
+[if:NGINX_SITE_${SITE}_TLS_KEY_FILE!=none]
+[if:NGINX_SITE_${SITE}_TLS_KEY_FILE!=unset]
+op = env
+set = _KEY=${NGINX_SITE_${SITE}_TLS_KEY_FILE}
+
+[func.site-section.body.129-key-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_TLS_KEY_FILE=]
+[if:NGINX_TLS_KEY_FILE!=]
+op = env
+set = _KEY=${NGINX_TLS_KEY_FILE}
+
+[func.site-section.body.130-cert-acme]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+op = env
+set = _CERT=$acme_certificate
+set = _KEY=$acme_certificate_key
+
+[func.site-section.body.131-selfsigned-dirs]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_ACME_EN!=true]
+[if:_ACME_EN!=yes]
+[if:file:${_CERT}=missing]
+[if:file:${_KEY}=missing]
+[if:_SELF_SIGNED=true]
+[if:_SELF_SIGNED=yes]
+op = create_folder
+path = ${_CERT%/*},${_KEY%/*}
+owner = root:root
+mode = 755
+
+[func.site-section.body.132-selfsigned-issue]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_ACME_EN!=true]
+[if:_ACME_EN!=yes]
+[if:file:${_CERT}=missing]
+[if:file:${_KEY}=missing]
+[if:_SELF_SIGNED=true]
+[if:_SELF_SIGNED=yes]
+op = exec
+command = openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout "${_KEY}" -out "${_CERT}" -subj /CN=${SITE}
+on-fail = warn
+
+[func.site-section.body.133-selfsigned-perms-cert]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_ACME_EN!=true]
+[if:_ACME_EN!=yes]
+[if:file:${_CERT}=exists]
+[if:file:${_KEY}=exists]
+[if:_SELF_SIGNED=true]
+[if:_SELF_SIGNED=yes]
+op = exec
+command = chmod 644 "${_CERT}"
+on-fail = warn
+
+[func.site-section.body.133-selfsigned-perms-key]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_ACME_EN!=true]
+[if:_ACME_EN!=yes]
+[if:file:${_CERT}=exists]
+[if:file:${_KEY}=exists]
+[if:_SELF_SIGNED=true]
+[if:_SELF_SIGNED=yes]
+op = exec
+command = chmod 600 "${_KEY}"
+on-fail = warn
+
+[func.site-section.body.134-cert-required]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_ACME_EN!=true]
+[if:_ACME_EN!=yes]
+[if:file:${_CERT}=missing]
+[if:_SELF_SIGNED!=true]
+[if:_SELF_SIGNED!=yes]
+op = require
+var = _TLS_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: TLS certificate ${_CERT} not found and self-signed generation disabled
+
+[func.site-section.body.135-key-required]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_ACME_EN!=true]
+[if:_ACME_EN!=yes]
+[if:file:${_KEY}=missing]
+[if:_SELF_SIGNED!=true]
+[if:_SELF_SIGNED!=yes]
+op = require
+var = _TLS_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: TLS key ${_KEY} not found and self-signed generation disabled
+
+[func.site-section.body.130-selfsigned-seed]
+op = env
+set = _SELF_SIGNED=
+
+[func.site-section.body.130-selfsigned-site]
+[if:NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED!=]
+[if:NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED!=null]
+[if:NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED!=none]
+[if:NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED!=unset]
+op = env
+set = _SELF_SIGNED=${NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED}
+
+[func.site-section.body.130-selfsigned-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED=]
+[if:NGINX_TLS_CREATE_SELFSIGNED!=]
+op = env
+set = _SELF_SIGNED=${NGINX_TLS_CREATE_SELFSIGNED}
+
+[func.site-section.body.130-selfsigned-fallback]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_TLS_CREATE_SELFSIGNED=]
+[if:NGINX_TLS_CREATE_SELFSIGNED=]
+[if:NGINX_TLS_GENERATE_SELFSIGNED!=]
+op = env
+set = _SELF_SIGNED=${NGINX_TLS_GENERATE_SELFSIGNED}
+
+[func.site-section.body.136-https-extra-seed]
+op = env
+set = _HTTPS_EXTRA=
+
+[func.site-section.body.137-https-extra-site]
+[if:NGINX_SITE_${SITE}_TLS_EXTRA!=]
+op = env
+set = _HTTPS_EXTRA=${NGINX_SITE_${SITE}_TLS_EXTRA}
+
+[func.site-section.body.138-https-extra-acme]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+op = env
+set = _ACME_IDS=${NGINX_SITE_${SITE}_ACME_IDENTIFIERS}
+
+[func.site-section.body.139-https-extra-acme-servername]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+[if:NGINX_SITE_${SITE}_ACME_IDENTIFIERS=]
+op = env
+set = _ACME_IDS=${NGINX_SITE_${SITE}_SERVER_NAME}
+
+[func.site-section.body.140-https-extra-acme-global]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ACME_IDENTIFIERS=]
+[if:NGINX_SITE_${SITE}_SERVER_NAME=]
+op = env
+set = _ACME_IDS=${NGINX_SERVER_NAME}
+
+[func.site-section.body.141-https-extra-acme-directive]
+[if:_ACME_EN=true]
+[if:_ACME_EN=yes]
+[if:_ACME_IDS!=]
+[if:_ACME_IDS!=_]
+op = env
+set = _HTTPS_EXTRA=acme_certificate default ${_ACME_IDS}; ssl_certificate_cache max=2; ${_HTTPS_EXTRA}
+
+[func.site-section.body.142-http2-seed]
+op = env
+set = _HTTP2=
+
+[func.site-section.body.143-http2-site]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP2!=]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP2!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP2!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP2!=unset]
+op = env
+set = _HTTP2=${NGINX_SITE_${SITE}_ENABLE_HTTP2}
+
+[func.site-section.body.144-http2-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP2=]
+op = env
+set = _HTTP2=${NGINX_ENABLE_HTTP2}
+
+[func.site-section.body.145-http3-seed]
+op = env
+set = _HTTP3=
+
+[func.site-section.body.146-http3-site]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP3!=]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP3!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP3!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP3!=unset]
+op = env
+set = _HTTP3=${NGINX_SITE_${SITE}_ENABLE_HTTP3}
+
+[func.site-section.body.147-http3-default]
+[if:_ALLOW=true]
+[if:_ALLOW=yes]
+[if:NGINX_SITE_${SITE}_ENABLE_HTTP3=]
+op = env
+set = _HTTP3=${NGINX_ENABLE_HTTP3}
+
+[func.site-section.body.148-https-listen-compose]
+[if:_HTTPS_EN=true]
+[if:_HTTPS_EN=yes]
+[if:_HTTPS_PORT!=]
+op = env
+set = _site_https_listen=listen ${_HTTPS_PORT} ssl;
+set = _site_http2=
+set = _site_https_listen_quic=
+
+[func.site-section.body.149-https-http2]
+[if:_HTTP2=true]
+[if:_HTTP2=yes]
+[if:_HTTPS_LISTEN!=]
+op = env
+set = _site_http2=http2 on;
+
+[func.site-section.body.150-https-quic]
+[if:_HTTP3=true]
+[if:_HTTP3=yes]
+[if:_HTTPS_LISTEN!=]
+op = env
+set = _site_https_listen_quic=listen ${_HTTPS_PORT} quic reuseport;
+
+[func.site-section.body.150-https-compose]
+[if:_site_https_listen!=]
+[if:_CERT!=]
+[if:_KEY!=]
+op = env
+set = _site_https_cert=${_CERT}
+set = _site_https_key=${_KEY}
+set = _site_https_extras=${_HTTPS_EXTRA}
+
+[func.site-section.body.151-https-render]
+[if:_site_https_listen!=]
+[if:_site_https_cert!=]
+[if:_site_https_key!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-listen-https.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/11-https.conf
+vars = _site_https_listen,_site_https_listen_quic,_site_http2,_site_https_cert,_site_https_key,_site_https_extras
+
+[func.site-section.body.160-name-seed]
+op = env
+set = site_server_name=
+
+[func.site-section.body.161-name-site]
+[if:NGINX_SITE_${SITE}_SERVER_NAME!=]
+[if:NGINX_SITE_${SITE}_SERVER_NAME!=null]
+[if:NGINX_SITE_${SITE}_SERVER_NAME!=none]
+[if:NGINX_SITE_${SITE}_SERVER_NAME!=unset]
+op = env
+set = site_server_name=${NGINX_SITE_${SITE}_SERVER_NAME}
+
+[func.site-section.body.162-name-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_SERVER_NAME=]
+[if:NGINX_SERVER_NAME!=]
+op = env
+set = site_server_name=${NGINX_SERVER_NAME}
+
+[func.site-section.body.163-name-blank]
+[if:site_server_name=]
+op = env
+set = site_server_name=_
+
+[func.site-section.body.164-name-render]
+op = render_template
+src = /container/data/nginx/templates/site/server-server_name.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/09-server_name.conf
+vars = site_server_name
+
+[func.site-section.body.170-log-seed]
+op = env
+set = _LOG_ACCESS_FILE=
+set = _LOG_ACCESS_PATH=
+set = _LOG_ACCESS_FORMAT=
+set = _LOG_ERROR_FILE=
+set = _LOG_ERROR_PATH=
+set = _LOG_ERROR_LEVEL=
+set = _LOG_BLOCKED_FILE=
+set = _LOG_BLOCKED_PATH=
+set = _LOG_BLOCKED_FORMAT=
+
+[func.site-section.body.171-log-site]
+[if:NGINX_SITE_${SITE}_LOG_ACCESS_FILE!=]
+[if:NGINX_SITE_${SITE}_LOG_ACCESS_FILE!=null]
+op = env
+set = _LOG_ACCESS_FILE=${NGINX_SITE_${SITE}_LOG_ACCESS_FILE}
+
+[func.site-section.body.172-log-defaults]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_LOG_ACCESS_FILE=]
+[if:NGINX_LOG_ACCESS_FILE!=]
+op = env
+set = _LOG_ACCESS_FILE=${NGINX_LOG_ACCESS_FILE}
+set = _LOG_ACCESS_PATH=${NGINX_LOG_ACCESS_PATH}
+set = _LOG_ACCESS_FORMAT=${NGINX_LOG_ACCESS_FORMAT}
+set = _LOG_ERROR_FILE=${NGINX_LOG_ERROR_FILE}
+set = _LOG_ERROR_PATH=${NGINX_LOG_ERROR_PATH}
+set = _LOG_ERROR_LEVEL=${NGINX_LOG_ERROR_LEVEL}
+set = _LOG_BLOCKED_FILE=${NGINX_LOG_BLOCKED_FILE}
+set = _LOG_BLOCKED_PATH=${NGINX_LOG_BLOCKED_PATH}
+set = _LOG_BLOCKED_FORMAT=${NGINX_LOG_BLOCKED_FORMAT}
+
+[func.site-section.body.173-log-authentik-warn]
+[if:_LOG_ACCESS_FORMAT=authentik_json]
+[if:_AUTH_TYPE!=authentik]
+op = message
+level = warn
+text = Site ${SITE}: access format authentik_json without authentik authentication; falling back
+
+[func.site-section.body.174-log-authentik-fallback]
+[if:_LOG_ACCESS_FORMAT=authentik_json]
+[if:_AUTH_TYPE!=authentik]
+op = env
+set = _LOG_ACCESS_FORMAT=${NGINX_LOG_ACCESS_FORMAT}
+
+[func.site-section.body.175-log-compose]
+op = env
+set = _ACCESS_LOG=${_LOG_ACCESS_PATH%/}/${SITE}-${_LOG_ACCESS_FILE}
+set = _ERROR_LOG=${_LOG_ERROR_PATH%/}/${SITE}-${_LOG_ERROR_FILE}
+set = _BLOCKED_LOG=${_LOG_BLOCKED_PATH%/}/${SITE}-${_LOG_BLOCKED_FILE}
+
+[func.site-section.body.176-log-dirs]
+op = create_folder
+path = ${_LOG_ACCESS_PATH},${_LOG_ERROR_PATH}
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 750
+
+[func.site-section.body.177-log-touch]
+op = touch
+file = ${_ACCESS_LOG}
+as = ${NGINX_USER}
+mode = 644
+
+[func.site-section.body.178-log-touch-error]
+op = touch
+file = ${_ERROR_LOG}
+as = ${NGINX_USER}
+mode = 644
+
+[func.site-section.body.179-log-write]
+[if:_LOG_ERROR_LEVEL=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/30-logging.conf
+text = access_log   ${_ACCESS_LOG}  ${_LOG_ACCESS_FORMAT};
+text = error_log    ${_ERROR_LOG};
+
+[func.site-section.body.180-log-write-level]
+[if:_LOG_ERROR_LEVEL!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/30-logging.conf
+text = access_log   ${_ACCESS_LOG}  ${_LOG_ACCESS_FORMAT};
+text = error_log    ${_ERROR_LOG}   ${_LOG_ERROR_LEVEL};
+
+[func.site-section.body.181-headers-seed]
+op = env
+set = _HEADERS_EN=
+
+[func.site-section.body.182-headers-site]
+[if:NGINX_SITE_${SITE}_ENABLE_HEADERS!=]
+[if:NGINX_SITE_${SITE}_ENABLE_HEADERS!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_HEADERS!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_HEADERS!=unset]
+op = env
+set = _HEADERS_EN=${NGINX_SITE_${SITE}_ENABLE_HEADERS}
+
+[func.site-section.body.183-headers-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_HEADERS=]
+op = env
+set = _HEADERS_EN=${NGINX_ENABLE_HEADERS}
+
+[func.site-section.body.184-headers-scan]
+[if:_HEADERS_EN=true]
+op = loop
+from = scan:^NGINX_SITE_${SITE}_HEADER_.*_NAME$
+item = HNVAR
+
+[func.site-section.body.184-headers-scan.body.base]
+op = env
+set = _HBASE=${HNVAR%_NAME}
+set = _HNAME=${HNVAR.VALUE}
+set = _HVALUE=${${_HBASE}_VALUE}
+set = _HFLAG=${${_HBASE}_FLAG}
+
+[func.site-section.body.184-headers-scan.body.quote-warn]
+[if:_HNAME!=]
+[if:_HNAME!=none]
+[if:_HNAME!=false]
+[if:_HNAME!=unset]
+[if:_HNAME!=null]
+[if:_HVALUE=*\"*]
+op = message
+level = warn
+text = Site ${SITE}: header ${_HNAME} value contains quotes; escaping unsupported, skipping
+
+[func.site-section.body.184-headers-scan.body.write]
+[if:_HNAME!=]
+[if:_HNAME!=none]
+[if:_HNAME!=false]
+[if:_HNAME!=unset]
+[if:_HNAME!=null]
+[if:_HVALUE!=]
+[if:_HVALUE!=*\"*]
+[if:_HFLAG=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/10-headers.conf
+append = true
+text = add_header ${_HNAME} "${_HVALUE}";
+
+[func.site-section.body.185-includes-location-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.185-includes-location-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION}
+
+[func.site-section.body.185-includes-location-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_LOCATION}
+
+[func.site-section.body.185-includes-location-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.185-includes-location-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.185-includes-location-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for LOCATION)
+
+[func.site-section.body.186-includes-location-pre-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.186-includes-location-pre-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION_PRE!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION_PRE}
+
+[func.site-section.body.186-includes-location-pre-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION_PRE=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_LOCATION_PRE}
+
+[func.site-section.body.186-includes-location-pre-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.186-includes-location-pre-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.186-includes-location-pre-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for LOCATION_PRE)
+
+[func.site-section.body.187-includes-location-post-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.187-includes-location-post-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION_POST!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION_POST}
+
+[func.site-section.body.187-includes-location-post-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_LOCATION_POST=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_LOCATION_POST}
+
+[func.site-section.body.187-includes-location-post-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.187-includes-location-post-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-post/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.187-includes-location-post-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for LOCATION_POST)
+
+[func.site-section.body.188-includes-server-begin-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.188-includes-server-begin-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_BEGIN!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_BEGIN}
+
+[func.site-section.body.188-includes-server-begin-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_BEGIN=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_SERVER_BEGIN}
+
+[func.site-section.body.188-includes-server-begin-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.188-includes-server-begin-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.188-includes-server-begin-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for SERVER_BEGIN)
+
+[func.site-section.body.189-includes-server-end-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.189-includes-server-end-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_END!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_END}
+
+[func.site-section.body.189-includes-server-end-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_END=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_SERVER_END}
+
+[func.site-section.body.189-includes-server-end-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.189-includes-server-end-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-end/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.189-includes-server-end-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for SERVER_END)
+
+[func.site-section.body.190-includes-server-pre-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.190-includes-server-pre-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_PRE!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_PRE}
+
+[func.site-section.body.190-includes-server-pre-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_PRE=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_SERVER_PRE}
+
+[func.site-section.body.190-includes-server-pre-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.190-includes-server-pre-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-pre/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.190-includes-server-pre-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for SERVER_PRE)
+
+[func.site-section.body.191-includes-server-post-resolve]
+op = env
+set = _INC_VAL=
+
+[func.site-section.body.191-includes-server-post-site]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_POST!=]
+op = env
+set = _INC_VAL=${NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_POST}
+
+[func.site-section.body.191-includes-server-post-global]
+[if:_ALLOW=true]
+[if:NGINX_${SITE}_INCLUDE_CONFIGURATION_SERVER_POST=]
+op = env
+set = _INC_VAL=${NGINX_INCLUDE_CONFIGURATION_SERVER_POST}
+
+[func.site-section.body.191-includes-server-post-loop]
+[if:_INC_VAL!=]
+op = loop
+from = list:${_INC_VAL}
+item = INCPATH
+
+[func.site-section.body.191-includes-server-post-loop.body.link]
+[if:file:${INCPATH}=exists]
+op = symlink
+src = ${INCPATH}
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-post/include-${INCPATH.INDEX}-${INCPATH##*/}
+on-fail = warn
+
+[func.site-section.body.191-includes-server-post-loop.body.missing]
+[if:file:${INCPATH}=missing]
+op = message
+level = warn
+text = Site ${SITE}: include file not found: ${INCPATH} (for SERVER_POST)
+
+[func.site-section.body.184-headers-scan.body.write-flag]
+[if:_HNAME!=]
+[if:_HNAME!=none]
+[if:_HNAME!=false]
+[if:_HNAME!=unset]
+[if:_HNAME!=null]
+[if:_HVALUE!=]
+[if:_HFLAG!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/10-headers.conf
+append = true
+text = add_header ${_HNAME} "${_HVALUE}" ${_HFLAG};
+
+[func.site-section.body.200-maint-seed]
+[if:_SITE_MODE=maintenance]
+op = env
+set = _MAINT_TYPE=
+
+[func.site-section.body.201-maint-site]
+[if:_SITE_MODE=maintenance]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_TYPE!=]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_TYPE!=null]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_TYPE!=none]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_TYPE!=unset]
+op = env
+set = _MAINT_TYPE=${NGINX_SITE_${SITE}_MAINTENANCE_TYPE}
+
+[func.site-section.body.202-maint-default]
+[if:_SITE_MODE=maintenance]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_TYPE=]
+op = env
+set = _MAINT_TYPE=${NGINX_MAINTENANCE_TYPE}
+
+[func.site-section.body.203-maint-proxy-url-seed]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=proxy]
+op = env
+set = proxy_url=
+
+[func.site-section.body.204-maint-proxy-url-site]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=proxy]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_PROXY_URL!=]
+op = env
+set = proxy_url=${NGINX_SITE_${SITE}_MAINTENANCE_PROXY_URL}
+
+[func.site-section.body.205-maint-proxy-url-default]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=proxy]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_PROXY_URL=]
+op = env
+set = proxy_url=${NGINX_MAINTENANCE_PROXY_URL}
+
+[func.site-section.body.206-maint-proxy-require]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=proxy]
+[if:proxy_url=]
+op = require
+var = _MAINT_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: maintenance proxy URL not set
+
+[func.site-section.body.207-maint-proxy-render]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=proxy]
+[if:proxy_url!=]
+op = render_template
+src = /container/data/nginx/templates/site/location-proxy.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/50-maintenance.conf
+vars = proxy_url
+
+[func.site-section.body.208-maint-redirect-seed]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=redirect]
+op = env
+set = redirect_url=
+
+[func.site-section.body.209-maint-redirect-site]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=redirect]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_REDIRECT_URL!=]
+op = env
+set = redirect_url=${NGINX_SITE_${SITE}_MAINTENANCE_REDIRECT_URL}
+
+[func.site-section.body.210-maint-redirect-default]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=redirect]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_REDIRECT_URL=]
+op = env
+set = redirect_url=${NGINX_MAINTENANCE_REDIRECT_URL}
+
+[func.site-section.body.211-maint-redirect-require]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=redirect]
+[if:redirect_url=]
+op = require
+var = _MAINT_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: maintenance redirect URL not set
+
+[func.site-section.body.212-maint-redirect-render]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE=redirect]
+[if:redirect_url!=]
+op = render_template
+src = /container/data/nginx/templates/site/location-redirect.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/50-maintenance.conf
+vars = redirect_url
+
+[func.site-section.body.213-maint-local-seed]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+op = env
+set = maintenance_file=
+set = maintenance_path=
+
+[func.site-section.body.214-maint-local-site]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_FILE!=]
+op = env
+set = maintenance_file=${NGINX_SITE_${SITE}_MAINTENANCE_FILE}
+
+[func.site-section.body.214-maint-local-path-site]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_PATH!=]
+op = env
+set = maintenance_path=${NGINX_SITE_${SITE}_MAINTENANCE_PATH}
+
+[func.site-section.body.214-maint-local-path-default]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file!=]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_PATH=]
+[if:_ALLOW=true]
+op = env
+set = maintenance_path=${NGINX_MAINTENANCE_PATH}
+
+[func.site-section.body.215-maint-local-default]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_FILE=]
+op = env
+set = maintenance_file=${NGINX_MAINTENANCE_FILE}
+set = maintenance_path=${NGINX_MAINTENANCE_PATH}
+
+[func.site-section.body.216-maint-local-require]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file=]
+op = require
+var = _MAINT_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: maintenance file or path not set
+
+[func.site-section.body.217-maint-local-path-require]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file!=]
+[if:maintenance_path=]
+op = require
+var = _MAINT_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: maintenance file or path not set
+
+[func.site-section.body.218-maint-local-remote-seed]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file!=]
+[if:maintenance_path!=]
+op = env
+set = _MAINT_REMOTE=
+
+[func.site-section.body.219-maint-local-remote-site]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file!=]
+[if:maintenance_path!=]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_REMOTE_URL!=]
+op = env
+set = _MAINT_REMOTE=${NGINX_SITE_${SITE}_MAINTENANCE_REMOTE_URL}
+
+[func.site-section.body.220-maint-local-remote-default]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file!=]
+[if:maintenance_path!=]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_MAINTENANCE_REMOTE_URL=]
+op = env
+set = _MAINT_REMOTE=${NGINX_MAINTENANCE_REMOTE_URL}
+
+[func.site-section.body.221-maint-local-fetch-dirs]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:_MAINT_REMOTE!=]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 755
+
+[func.site-section.body.222-maint-local-fetch]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:_MAINT_REMOTE!=]
+[if:file:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance/${maintenance_file}=missing]
+op = exec
+command = nfx fetch -o "${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/maintenance/${maintenance_file}" "${_MAINT_REMOTE}"
+
+[func.site-section.body.223-maint-local-render]
+[if:_SITE_MODE=maintenance]
+[if:_MAINT_TYPE!=proxy]
+[if:_MAINT_TYPE!=redirect]
+[if:_MAINT_TYPE!=]
+[if:_MAINT_TYPE!=none]
+[if:maintenance_file!=]
+[if:maintenance_path!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-maintenance.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/50-maintenance.conf
+vars = maintenance_path,maintenance_file
+
+[func.site-section.body.230-redirect-seed]
+[if:_SITE_MODE=redirect]
+op = env
+set = redirect_url=
+
+[func.site-section.body.231-redirect-site]
+[if:_SITE_MODE=redirect]
+[if:NGINX_SITE_${SITE}_REDIRECT_URL!=]
+op = env
+set = redirect_url=${NGINX_SITE_${SITE}_REDIRECT_URL}
+
+[func.site-section.body.232-redirect-default]
+[if:_SITE_MODE=redirect]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_REDIRECT_URL=]
+op = env
+set = redirect_url=${NGINX_REDIRECT_URL}
+
+[func.site-section.body.233-redirect-require]
+[if:_SITE_MODE=redirect]
+[if:redirect_url=]
+op = require
+var = _REDIRECT_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: no redirect URL set and no default available
+
+[func.site-section.body.234-redirect-render]
+[if:_SITE_MODE=redirect]
+[if:redirect_url!=]
+op = render_template
+src = /container/data/nginx/templates/site/location-redirect.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/31-redirect.conf
+vars = redirect_url
+
+[func.site-section.body.235-authtype-seed]
+op = env
+set = _AUTH_TYPE=
+
+[func.site-section.body.236-authtype-site]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TYPE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TYPE!=null]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TYPE!=none]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TYPE!=unset]
+op = env
+set = _AUTH_TYPE=${NGINX_SITE_${SITE}_AUTHENTICATION_TYPE}
+
+[func.site-section.body.237-authtype-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TYPE=]
+op = env
+set = _AUTH_TYPE=${NGINX_AUTHENTICATION_TYPE}
+
+[func.site-section.body.240-proxy-seed]
+[if:_SITE_MODE=proxy]
+op = env
+set = proxy_url=
+
+[func.site-section.body.241-proxy-site]
+[if:_SITE_MODE=proxy]
+[if:NGINX_SITE_${SITE}_PROXY_URL!=]
+op = env
+set = proxy_url=${NGINX_SITE_${SITE}_PROXY_URL}
+
+[func.site-section.body.242-proxy-default]
+[if:_SITE_MODE=proxy]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_PROXY_URL=]
+op = env
+set = proxy_url=${NGINX_PROXY_URL}
+
+[func.site-section.body.243-proxy-require]
+[if:_SITE_MODE=proxy]
+[if:proxy_url=]
+op = require
+var = _PROXY_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: no proxy URL set and no default available
+
+[func.site-section.body.244-proxy-render]
+[if:_SITE_MODE=proxy]
+[if:proxy_url!=]
+op = render_template
+src = /container/data/nginx/templates/site/location-proxy.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/50-proxy.conf
+vars = proxy_url
+
+[func.site-section.body.250-webroot-seed]
+[if:_SITE_MODE=normal]
+op = env
+set = _WEBROOT=
+set = site_webroot=
+
+[func.site-section.body.251-webroot-l1]
+[if:_SITE_MODE=normal]
+[if:SITE_${SITE}_ROOT!=]
+op = env
+set = _WEBROOT=${SITE_${SITE}_ROOT}
+
+[func.site-section.body.252-webroot-l2]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT=]
+[if:SITE_ROOT!=]
+op = env
+set = _WEBROOT=${SITE_ROOT}
+
+[func.site-section.body.253-webroot-l3]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT=]
+[if:NGINX_SITE_${SITE}_WEBROOT!=]
+op = env
+set = _WEBROOT=${NGINX_SITE_${SITE}_WEBROOT}
+
+[func.site-section.body.254-webroot-l4]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT=]
+[if:NGINX_WEBROOT!=]
+op = env
+set = _WEBROOT=${NGINX_WEBROOT}
+
+[func.site-section.body.255-webroot-export]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT!=]
+op = env
+set = NGINX_SITE_${SITE}_WEBROOT=${_WEBROOT}
+
+[func.site-section.body.256-webroot-require]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT=]
+[if:_ALLOW!=true]
+op = require
+var = _WEBROOT_IMPOSSIBLE_${SITE}
+message = Site ${SITE}: no webroot set and allow_defaults is false
+
+[func.site-section.body.257-webroot-suffix-seed]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT!=]
+op = env
+set = _WEBROOT_SUFFIX=
+
+[func.site-section.body.258-webroot-suffix-site]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT!=]
+[if:NGINX_SITE_${SITE}_WEBROOT_SUFFIX!=]
+op = env
+set = _WEBROOT_SUFFIX=${NGINX_SITE_${SITE}_WEBROOT_SUFFIX}
+
+[func.site-section.body.259-webroot-suffix-default]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT!=]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_WEBROOT_SUFFIX=]
+op = env
+set = _WEBROOT_SUFFIX=${NGINX_WEBROOT_SUFFIX}
+
+[func.site-section.body.260-webroot-compose]
+[if:_SITE_MODE=normal]
+[if:_WEBROOT!=]
+op = env
+set = site_webroot=${_WEBROOT}${_WEBROOT_SUFFIX}
+
+[func.site-section.body.261-webroot-dirs]
+[if:_SITE_MODE=normal]
+[if:site_webroot!=]
+op = create_folder
+path = ${site_webroot%/}
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 755
+
+[func.site-section.body.261b-webroot-owner]
+[if:_SITE_MODE=normal]
+[if:site_webroot!=]
+op = exec
+command = chown ${NGINX_USER}:${NGINX_GROUP} ${site_webroot%/}
+timeout = 30s
+on-fail = warn
+
+[func.site-section.body.262-webroot-render]
+[if:_SITE_MODE=normal]
+[if:site_webroot!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-webroot.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/20-webroot.conf
+vars = site_webroot
+
+[func.site-section.body.263-index-seed]
+[if:_SITE_MODE=normal]
+[if:site_webroot!=]
+op = env
+set = site_index=
+
+[func.site-section.body.264-index-site]
+[if:_SITE_MODE=normal]
+[if:site_webroot!=]
+[if:NGINX_SITE_${SITE}_INDEX_FILE!=]
+op = env
+set = site_index=${NGINX_SITE_${SITE}_INDEX_FILE}
+
+[func.site-section.body.265-index-default]
+[if:_SITE_MODE=normal]
+[if:site_webroot!=]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_INDEX_FILE=]
+op = env
+set = site_index=${NGINX_INDEX_FILE}
+
+[func.site-section.body.266-index-render]
+[if:_SITE_MODE=normal]
+[if:site_index!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-index.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/21-index.conf
+vars = site_index
+
+[func.site-section.body.267-sample-seed]
+[if:_SITE_MODE=normal]
+[if:site_index!=]
+op = env
+set = _SAMPLE=
+
+[func.site-section.body.268-sample-site]
+[if:_SITE_MODE=normal]
+[if:site_index!=]
+[if:NGINX_SITE_${SITE}_CREATE_SAMPLE_HTML!=]
+op = env
+set = _SAMPLE=${NGINX_SITE_${SITE}_CREATE_SAMPLE_HTML}
+
+[func.site-section.body.269-sample-default]
+[if:_SITE_MODE=normal]
+[if:site_index!=]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_CREATE_SAMPLE_HTML=]
+op = env
+set = _SAMPLE=${NGINX_CREATE_SAMPLE_HTML}
+
+[func.site-section.body.270-sample-write]
+[if:_SITE_MODE=normal]
+[if:_SAMPLE=true]
+[if:file:${site_webroot%/}/${site_index%% *}=missing]
+op = write_file
+file = ${site_webroot%/}/${site_index%% *}
+text = <html>
+text = <title>Default Page</title>
+text = <h2>Container is working</h2>
+text = </html>
+
+[func.site-section.body.280-toggles-seed]
+op = env
+set = _TOGGLE=
+
+[func.site-section.body.281-deny-hidden-site]
+[if:NGINX_SITE_${SITE}_ENABLE_DENY_HIDDEN_FILES!=]
+[if:NGINX_SITE_${SITE}_ENABLE_DENY_HIDDEN_FILES!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_DENY_HIDDEN_FILES!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_DENY_HIDDEN_FILES!=unset]
+op = env
+set = _TOGGLE=${NGINX_SITE_${SITE}_ENABLE_DENY_HIDDEN_FILES}
+
+[func.site-section.body.282-deny-hidden-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_DENY_HIDDEN_FILES=]
+op = env
+set = _TOGGLE=${NGINX_ENABLE_DENY_HIDDEN_FILES}
+
+[func.site-section.body.283-deny-hidden-link]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = symlink
+src = /container/data/nginx/templates/site/location-deny_hidden_files.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/31-deny_hidden_files.conf
+on-fail = warn
+
+[func.site-section.body.284-favicon-seed]
+op = env
+set = _TOGGLE=
+
+[func.site-section.body.285-favicon-site]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_FAVICON!=]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_FAVICON!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_FAVICON!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_FAVICON!=unset]
+op = env
+set = _TOGGLE=${NGINX_SITE_${SITE}_ENABLE_LOG_FAVICON}
+
+[func.site-section.body.286-favicon-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_FAVICON=]
+op = env
+set = _TOGGLE=${NGINX_ENABLE_LOG_FAVICON}
+
+[func.site-section.body.287-favicon-link]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = symlink
+src = /container/data/nginx/templates/site/location-disable_log_favicon.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/33-disable_log_favicon.conf
+on-fail = warn
+
+[func.site-section.body.288-robots-seed]
+op = env
+set = _TOGGLE=
+
+[func.site-section.body.289-robots-site]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_ROBOTS!=]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_ROBOTS!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_ROBOTS!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_ROBOTS!=unset]
+op = env
+set = _TOGGLE=${NGINX_SITE_${SITE}_ENABLE_LOG_ROBOTS}
+
+[func.site-section.body.290-robots-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_LOG_ROBOTS=]
+op = env
+set = _TOGGLE=${NGINX_ENABLE_LOG_ROBOTS}
+
+[func.site-section.body.291-robots-link]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = symlink
+src = /container/data/nginx/templates/site/location-disable_log_robots.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/32-disable_log_robots.conf
+on-fail = warn
+
+[func.site-section.body.292-symlinks-seed]
+op = env
+set = _TOGGLE=
+
+[func.site-section.body.293-symlinks-site]
+[if:NGINX_SITE_${SITE}_ENABLE_SYMLINKS!=]
+[if:NGINX_SITE_${SITE}_ENABLE_SYMLINKS!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_SYMLINKS!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_SYMLINKS!=unset]
+op = env
+set = _TOGGLE=${NGINX_SITE_${SITE}_ENABLE_SYMLINKS}
+
+[func.site-section.body.294-symlinks-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_SYMLINKS=]
+op = env
+set = _TOGGLE=${NGINX_ENABLE_SYMLINKS}
+
+[func.site-section.body.295-symlinks-link]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = symlink
+src = /container/data/nginx/templates/site/server-symlinks.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/30-symlinks.conf
+on-fail = warn
+
+[func.site-section.body.296-exploit-seed]
+op = env
+set = _TOGGLE=
+
+[func.site-section.body.297-exploit-site]
+[if:NGINX_SITE_${SITE}_ENABLE_EXPLOIT_PROTECTION!=]
+[if:NGINX_SITE_${SITE}_ENABLE_EXPLOIT_PROTECTION!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_EXPLOIT_PROTECTION!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_EXPLOIT_PROTECTION!=unset]
+op = env
+set = _TOGGLE=${NGINX_SITE_${SITE}_ENABLE_EXPLOIT_PROTECTION}
+
+[func.site-section.body.298-exploit-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_EXPLOIT_PROTECTION=]
+op = env
+set = _TOGGLE=${NGINX_ENABLE_EXPLOIT_PROTECTION}
+
+[func.site-section.body.299-exploit-compose]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = env
+set = _site_log_blocked_path=${_LOG_BLOCKED_PATH}
+set = _site_log_blocked_file=${_SITE}-${_LOG_BLOCKED_FILE}
+set = _site_log_blocked_format=${_LOG_BLOCKED_FORMAT}
+
+[func.site-section.body.300-exploit-dirs]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+[if:_site_log_blocked_path!=/dev/null]
+op = create_folder
+path = ${_site_log_blocked_path}
+owner = ${NGINX_USER}:${NGINX_GROUP}
+mode = 750
+
+[func.site-section.body.301-exploit-touch]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+[if:_site_log_blocked_path!=/dev/null]
+op = touch
+file = ${_site_log_blocked_path%/}/${_site_log_blocked_file}
+as = ${NGINX_USER}
+mode = 644
+
+[func.site-section.body.302-exploit-render]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = render_template
+src = /container/data/nginx/templates/site/location-exploit_protection.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location/34-exploit_protection.conf
+vars = _site_log_blocked_path,_site_log_blocked_file,_site_log_blocked_format
+
+[func.site-section.body.303-wellknown-seed]
+op = env
+set = _TOGGLE=
+
+[func.site-section.body.304-wellknown-site]
+[if:NGINX_SITE_${SITE}_ENABLE_WELLKNOWN_MIMETYPES!=]
+[if:NGINX_SITE_${SITE}_ENABLE_WELLKNOWN_MIMETYPES!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_WELLKNOWN_MIMETYPES!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_WELLKNOWN_MIMETYPES!=unset]
+op = env
+set = _TOGGLE=${NGINX_SITE_${SITE}_ENABLE_WELLKNOWN_MIMETYPES}
+
+[func.site-section.body.305-wellknown-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_WELLKNOWN_MIMETYPES=]
+op = env
+set = _TOGGLE=${NGINX_ENABLE_WELLKNOWN_MIMETYPES}
+
+[func.site-section.body.306-wellknown-link]
+[if:_SITE_MODE=normal]
+[if:_TOGGLE=true]
+op = symlink
+src = /container/data/nginx/templates/site/location-mimetype-wellknown.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/10-mimetype-wellknown.conf
+on-fail = warn
+
+[func.site-section.body.310-cache-seed]
+op = env
+set = _CACHE_EN=
+set = _CACHE_TYPES=
+
+[func.site-section.body.311-cache-en-site]
+[if:NGINX_SITE_${SITE}_ENABLE_CLIENT_CACHE!=]
+[if:NGINX_SITE_${SITE}_ENABLE_CLIENT_CACHE!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_CLIENT_CACHE!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_CLIENT_CACHE!=unset]
+op = env
+set = _CACHE_EN=${NGINX_SITE_${SITE}_ENABLE_CLIENT_CACHE}
+
+[func.site-section.body.312-cache-en-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_CLIENT_CACHE=]
+op = env
+set = _CACHE_EN=${NGINX_ENABLE_CLIENT_CACHE}
+
+[func.site-section.body.313-cache-types-site]
+[if:NGINX_SITE_${SITE}_CLIENT_CACHE!=]
+[if:NGINX_SITE_${SITE}_CLIENT_CACHE!=null]
+[if:NGINX_SITE_${SITE}_CLIENT_CACHE!=none]
+[if:NGINX_SITE_${SITE}_CLIENT_CACHE!=unset]
+op = env
+set = _CACHE_TYPES=${NGINX_SITE_${SITE}_CLIENT_CACHE}
+
+[func.site-section.body.314-cache-loop]
+[if:_SITE_MODE=normal]
+[if:_CACHE_EN=true]
+[if:_CACHE_TYPES!=]
+op = loop
+from = list:${_CACHE_TYPES}
+item = CCTYPE
+
+[func.site-section.body.314-cache-loop.body.resolve]
+op = env
+set = _CC_EXT=${NGINX_SITE_${SITE}_CLIENT_CACHE_${CCTYPE}_EXTENSIONS}
+set = _CC_LOG=${NGINX_SITE_${SITE}_CLIENT_CACHE_${CCTYPE}_LOG}
+set = _CC_EXP=${NGINX_SITE_${SITE}_CLIENT_CACHE_${CCTYPE}_EXPIRES}
+
+[func.site-section.body.314-cache-loop.body.skip-warn]
+[if:_CC_EXT=]
+op = message
+level = warn
+text = Site ${SITE}: no extensions set for cache type ${CCTYPE}; skipping
+
+[func.site-section.body.314-cache-loop.body.write]
+[if:_CC_EXT!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-post/50-client_cache.conf
+append = true
+text = location ~* \.(${_CC_EXT//,/|})$ {
+text =     log_not_found     ${_CC_LOG};
+text =     expires           ${_CC_EXP};
+text = }
+
+[func.site-section.body.320-ip-seed]
+op = env
+set = _IP_ALLOW=
+set = _IP_DENY=
+
+[func.site-section.body.321-ip-site]
+[if:NGINX_SITE_${SITE}_ALLOW_IPS!=]
+op = env
+set = _IP_ALLOW=${NGINX_SITE_${SITE}_ALLOW_IPS}
+
+[func.site-section.body.322-ip-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ALLOW_IPS=]
+op = env
+set = _IP_ALLOW=${NGINX_ALLOW_IPS}
+
+[func.site-section.body.323-ip-deny-site]
+[if:NGINX_SITE_${SITE}_DENY_IPS!=]
+op = env
+set = _IP_DENY=${NGINX_SITE_${SITE}_DENY_IPS}
+
+[func.site-section.body.324-ip-deny-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_DENY_IPS=]
+op = env
+set = _IP_DENY=${NGINX_DENY_IPS}
+
+[func.site-section.body.325-ip-write-head]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_IP_ALLOW!=]
+[if:_IP_DENY!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/30-ip_access.conf
+text = # IP access control for site ${SITE}
+
+[func.site-section.body.325-ip-write-head-allow]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_IP_ALLOW!=]
+[if:_IP_DENY=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/30-ip_access.conf
+text = # IP access control for site ${SITE}
+
+[func.site-section.body.326-ip-write-head-deny]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_IP_ALLOW=]
+[if:_IP_DENY!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/30-ip_access.conf
+text = # IP access control for site ${SITE}
+
+[func.site-section.body.327-ip-allow-loop]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_IP_ALLOW!=]
+op = loop
+from = list:${_IP_ALLOW}
+item = IPENTRY
+
+[func.site-section.body.327-ip-allow-loop.body.allow]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/30-ip_access.conf
+append = true
+text = allow ${IPENTRY};
+
+[func.site-section.body.328-ip-deny-loop]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_IP_DENY!=]
+op = loop
+from = list:${_IP_DENY}
+item = IPENTRY
+
+[func.site-section.body.328-ip-deny-loop.body.deny]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/30-ip_access.conf
+append = true
+text = deny ${IPENTRY};
+
+[func.site-section.body.329-ip-deny-all]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_IP_ALLOW!=]
+[if:_IP_DENY=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/30-ip_access.conf
+append = true
+text = deny all;
+
+[func.site-section.body.340-authtitle-seed]
+op = env
+set = _auth_title=
+set = site_auth_title=
+
+[func.site-section.body.341-authtitle-site]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TITLE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TITLE!=null]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TITLE!=none]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TITLE!=unset]
+op = env
+set = _auth_title=${NGINX_SITE_${SITE}_AUTHENTICATION_TITLE}
+set = site_auth_title=${NGINX_SITE_${SITE}_AUTHENTICATION_TITLE}
+
+[func.site-section.body.342-authtitle-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_TITLE=]
+op = env
+set = _auth_title=${NGINX_AUTHENTICATION_TITLE}
+set = site_auth_title=${NGINX_AUTHENTICATION_TITLE}
+
+[func.site-section.body.343-basic-dirs]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=basic]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication
+owner = root:www-data
+mode = 755
+
+[func.site-section.body.344-basic-touch]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=basic]
+op = touch
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/basic-authorized_users
+mode = 644
+
+[func.site-section.body.345-basic-site-scan]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=basic]
+op = loop
+from = scan:^NGINX_SITE_${SITE}_AUTHENTICATION_BASIC_USER[0-9]+$
+item = BUSER
+
+[func.site-section.body.345-basic-site-scan.body.num]
+op = env
+set = _N=${BUSER##*USER}
+set = _P=${NGINX_SITE_${SITE}_AUTHENTICATION_BASIC_PASS${_N}}
+
+[func.site-section.body.345-basic-site-scan.body.skip-warn]
+[if:_P=]
+op = message
+level = warn
+text = Site ${SITE}: skipping basic auth user ${BUSER.VALUE} with empty pass
+
+[func.site-section.body.345-basic-site-scan.body.add]
+[if:BUSER.VALUE!=]
+[if:_P!=]
+op = htpasswd
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/basic-authorized_users
+user = ${BUSER.VALUE}
+pass = ${_P}
+
+[func.site-section.body.345-basic-site-scan.body.latch]
+[if:BUSER.VALUE!=]
+[if:_P!=]
+op = env
+set = _BASIC_USERS=yes
+
+[func.site-section.body.346-basic-global-scan]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=basic]
+[if:_BASIC_USERS=]
+op = loop
+from = scan:^NGINX_AUTHENTICATION_BASIC_USER[0-9]+$
+item = BUSER
+
+[func.site-section.body.346-basic-global-scan.body.num]
+op = env
+set = _N=${BUSER##*USER}
+set = _P=${NGINX_AUTHENTICATION_BASIC_PASS${_N}}
+
+[func.site-section.body.346-basic-global-scan.body.add]
+[if:BUSER.VALUE!=]
+[if:_P!=]
+op = htpasswd
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/basic-authorized_users
+user = ${BUSER.VALUE}
+pass = ${_P}
+
+[func.site-section.body.346-basic-global-scan.body.latch]
+[if:BUSER.VALUE!=]
+[if:_P!=]
+op = env
+set = _BASIC_USERS=yes
+
+[func.site-section.body.347-basic-render]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=basic]
+[if:_BASIC_USERS=yes]
+op = env
+set = _auth_file=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/basic-authorized_users
+
+[func.site-section.body.348-basic-render-conf]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=basic]
+[if:_BASIC_USERS=yes]
+op = render_template
+src = /container/data/nginx/templates/site/server-authentication_basic.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/40-authentication_basic.conf
+vars = _auth_title,_auth_file
+
+[func.site-section.body.350-ldap-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = ldap_server_name=${SITE}_ldap_server
+set = host=
+set = port=
+set = base_dn=
+set = bind_dn=
+set = bind_pw=
+set = attr=
+set = scope=
+set = filter=
+set = group_attr=
+
+[func.site-section.body.351-ldap-host-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = host=
+
+[func.site-section.body.351-ldap-host-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_HOST!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_HOST!=null]
+op = env
+set = host=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_HOST}
+
+[func.site-section.body.351-ldap-host-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_HOST=]
+op = env
+set = host=${NGINX_AUTHENTICATION_LDAP_HOST}
+
+[func.site-section.body.352-ldap-port-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = port=
+
+[func.site-section.body.352-ldap-port-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_PORT!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_PORT!=null]
+op = env
+set = port=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_PORT}
+
+[func.site-section.body.352-ldap-port-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_PORT=]
+op = env
+set = port=${NGINX_AUTHENTICATION_LDAP_PORT}
+
+[func.site-section.body.353-ldap-base_dn-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = base_dn=
+
+[func.site-section.body.353-ldap-base_dn-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BASE_DN!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BASE_DN!=null]
+op = env
+set = base_dn=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BASE_DN}
+
+[func.site-section.body.353-ldap-base_dn-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BASE_DN=]
+op = env
+set = base_dn=${NGINX_AUTHENTICATION_LDAP_BASE_DN}
+
+[func.site-section.body.354-ldap-bind_dn-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = bind_dn=
+
+[func.site-section.body.354-ldap-bind_dn-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_DN!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_DN!=null]
+op = env
+set = bind_dn=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_DN}
+
+[func.site-section.body.354-ldap-bind_dn-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_DN=]
+op = env
+set = bind_dn=${NGINX_AUTHENTICATION_LDAP_BIND_DN}
+
+[func.site-section.body.355-ldap-bind_pw-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = bind_pw=
+
+[func.site-section.body.355-ldap-bind_pw-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_PW!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_PW!=null]
+op = env
+set = bind_pw=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_PW}
+
+[func.site-section.body.355-ldap-bind_pw-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_BIND_PW=]
+op = env
+set = bind_pw=${NGINX_AUTHENTICATION_LDAP_BIND_PW}
+
+[func.site-section.body.356-ldap-attr-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = attr=
+
+[func.site-section.body.356-ldap-attr-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_ATTRIBUTE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_ATTRIBUTE!=null]
+op = env
+set = attr=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_ATTRIBUTE}
+
+[func.site-section.body.356-ldap-attr-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_ATTRIBUTE=]
+op = env
+set = attr=${NGINX_AUTHENTICATION_LDAP_ATTRIBUTE}
+
+[func.site-section.body.357-ldap-scope-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = scope=
+
+[func.site-section.body.357-ldap-scope-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_SCOPE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_SCOPE!=null]
+op = env
+set = scope=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_SCOPE}
+
+[func.site-section.body.357-ldap-scope-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_SCOPE=]
+op = env
+set = scope=${NGINX_AUTHENTICATION_LDAP_SCOPE}
+
+[func.site-section.body.358-ldap-filter-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = filter=
+
+[func.site-section.body.358-ldap-filter-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_FILTER!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_FILTER!=null]
+op = env
+set = filter=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_FILTER}
+
+[func.site-section.body.358-ldap-filter-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_FILTER=]
+op = env
+set = filter=${NGINX_AUTHENTICATION_LDAP_FILTER}
+
+[func.site-section.body.359-ldap-group_attr-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+op = env
+set = group_attr=
+
+[func.site-section.body.359-ldap-group_attr-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_GROUP_ATTRIBUTE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_GROUP_ATTRIBUTE!=null]
+op = env
+set = group_attr=${NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_GROUP_ATTRIBUTE}
+
+[func.site-section.body.359-ldap-group_attr-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LDAP_GROUP_ATTRIBUTE=]
+op = env
+set = group_attr=${NGINX_AUTHENTICATION_LDAP_GROUP_ATTRIBUTE}
+
+[func.site-section.body.353-ldap-render-pre]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:host!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-pre-authentication_ldap.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-pre/40-authentication_ldap.conf
+vars = ldap_server_name,host,port,base_dn,bind_dn,bind_pw,attr,scope,filter,group_attr
+
+[func.site-section.body.354-ldap-render]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=ldap]
+[if:host!=]
+op = render_template
+src = /container/data/nginx/templates/site/server-authentication_ldap.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/41-authentication_ldap.conf
+vars = site_auth_title,ldap_server_name
+
+[func.site-section.body.360-ak-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = env
+set = _AK_HOST=
+set = _AK_PORT=
+set = _AK_MODE=
+set = _AK_SIGNIN=
+set = _AK_BASIC=
+set = _AK_FWD=
+set = _AK_BUFSIZE=
+set = _AK_BUFFERS=
+set = _AK_OPTS=
+
+[func.site-section.body.361-ak-HOST-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_HOST!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_HOST!=null]
+op = env
+set = _AK_HOST=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_HOST}
+
+[func.site-section.body.361-ak-HOST-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_HOST=]
+op = env
+set = _AK_HOST=${NGINX_AUTHENTICATION_AUTHENTIK_HOST}
+
+[func.site-section.body.362-ak-PORT-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PORT!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PORT!=null]
+op = env
+set = _AK_PORT=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PORT}
+
+[func.site-section.body.362-ak-PORT-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PORT=]
+op = env
+set = _AK_PORT=${NGINX_AUTHENTICATION_AUTHENTIK_PORT}
+
+[func.site-section.body.363-ak-MODE-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_MODE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_MODE!=null]
+op = env
+set = _AK_MODE=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_MODE}
+
+[func.site-section.body.363-ak-MODE-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_MODE=]
+op = env
+set = _AK_MODE=${NGINX_AUTHENTICATION_AUTHENTIK_MODE}
+
+[func.site-section.body.364-ak-SIGNIN-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_SIGNIN_URL!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_SIGNIN_URL!=null]
+op = env
+set = _AK_SIGNIN=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_SIGNIN_URL}
+
+[func.site-section.body.364-ak-SIGNIN-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_SIGNIN_URL=]
+op = env
+set = _AK_SIGNIN=${NGINX_AUTHENTICATION_AUTHENTIK_SIGNIN_URL}
+
+[func.site-section.body.365-ak-BASIC-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_ENABLE_BASIC!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_ENABLE_BASIC!=null]
+op = env
+set = _AK_BASIC=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_ENABLE_BASIC}
+
+[func.site-section.body.365-ak-BASIC-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_ENABLE_BASIC=]
+op = env
+set = _AK_BASIC=${NGINX_AUTHENTICATION_AUTHENTIK_ENABLE_BASIC}
+
+[func.site-section.body.366-ak-FWD-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_FORWARD_HEADERS!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_FORWARD_HEADERS!=null]
+op = env
+set = _AK_FWD=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_FORWARD_HEADERS}
+
+[func.site-section.body.366-ak-FWD-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_FORWARD_HEADERS=]
+op = env
+set = _AK_FWD=${NGINX_AUTHENTICATION_AUTHENTIK_FORWARD_HEADERS}
+
+[func.site-section.body.367-ak-BUFSIZE-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFER_SIZE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFER_SIZE!=null]
+op = env
+set = _AK_BUFSIZE=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFER_SIZE}
+
+[func.site-section.body.367-ak-BUFSIZE-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFER_SIZE=]
+op = env
+set = _AK_BUFSIZE=${NGINX_AUTHENTICATION_AUTHENTIK_PROXY_BUFFER_SIZE}
+
+[func.site-section.body.368-ak-BUFFERS-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFERS!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFERS!=null]
+op = env
+set = _AK_BUFFERS=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFERS}
+
+[func.site-section.body.368-ak-BUFFERS-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_PROXY_BUFFERS=]
+op = env
+set = _AK_BUFFERS=${NGINX_AUTHENTICATION_AUTHENTIK_PROXY_BUFFERS}
+
+[func.site-section.body.369-ak-OPTS-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_UPSTREAM_OPTIONS!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_UPSTREAM_OPTIONS!=null]
+op = env
+set = _AK_OPTS=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_UPSTREAM_OPTIONS}
+
+[func.site-section.body.369-ak-OPTS-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_UPSTREAM_OPTIONS=]
+op = env
+set = _AK_OPTS=${NGINX_AUTHENTICATION_AUTHENTIK_UPSTREAM_OPTIONS}
+
+[func.site-section.body.370-ak-strip]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = env
+set = _AK_BUFSIZE=${_AK_BUFSIZE#\"}
+set = _AK_BUFSIZE=${_AK_BUFSIZE%\"}
+set = _AK_BUFFERS=${_AK_BUFFERS#\"}
+set = _AK_BUFFERS=${_AK_BUFFERS%\"}
+set = _AK_OPTS=${_AK_OPTS#\"}
+set = _AK_OPTS=${_AK_OPTS%\"}
+set = _AK_SIGNIN=${_AK_SIGNIN#\"}
+set = _AK_SIGNIN=${_AK_SIGNIN%\"}
+
+[func.site-section.body.371-ak-signin-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = env
+set = _auth_signin_target=/outpost.goauthentik.io/start?rd=$scheme://$http_host$request_uri
+
+[func.site-section.body.372-ak-signin-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_AK_SIGNIN!=]
+op = env
+set = _auth_signin_target=${_AK_SIGNIN}
+
+[func.site-section.body.373-ak-dirs]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication,${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream
+owner = root:www-data
+mode = 755
+
+[func.site-section.body.374-ak-ka-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+op = env
+set = _AK_KA_EN=
+set = _AK_KA_N=
+
+[func.site-section.body.375-ak-ka-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:NGINX_SITE_${SITE}_ENABLE_UPSTREAM_KEEPALIVE!=]
+op = env
+set = _AK_KA_EN=${NGINX_SITE_${SITE}_ENABLE_UPSTREAM_KEEPALIVE}
+set = _AK_KA_N=${NGINX_SITE_${SITE}_UPSTREAM_KEEPALIVE}
+
+[func.site-section.body.376-ak-ka-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_UPSTREAM_KEEPALIVE=]
+op = env
+set = _AK_KA_EN=${NGINX_ENABLE_UPSTREAM_KEEPALIVE}
+set = _AK_KA_N=${NGINX_UPSTREAM_KEEPALIVE}
+
+[func.site-section.body.377-ak-ka-compose]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AK_KA_EN=true]
+[if:_AK_KA_N!=]
+op = env
+set = upstream_keepalive=keepalive ${_AK_KA_N};
+
+[func.site-section.body.378-ak-upstream-head]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = env
+set = _auth_upstream_name=authentik-upstream-pool-${SITE}
+set = upstream_name=authentik-upstream-pool-${SITE}
+
+[func.site-section.body.379-ak-upstream-write]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/authentik-upstream-${SITE}.conf
+text = # Authentik outpost upstream for site ${SITE}
+text = upstream authentik-upstream-pool-${SITE} {
+
+[func.site-section.body.380-ak-upstream-ka]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:upstream_keepalive!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/authentik-upstream-${SITE}.conf
+append = true
+text =     ${upstream_keepalive}
+
+[func.site-section.body.381-ak-upstream-hosts]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_AK_HOST!=]
+op = loop
+from = list:${_AK_HOST}
+item = AKHOST
+
+[func.site-section.body.381-ak-upstream-hosts.body.plain]
+[if:AKHOST!=*:*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/authentik-upstream-${SITE}.conf
+append = true
+text =     server ${AKHOST}:${_AK_PORT} ${_AK_OPTS};
+
+[func.site-section.body.381-ak-upstream-hosts.body.withport]
+[if:AKHOST=*:*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/authentik-upstream-${SITE}.conf
+append = true
+text =     server ${AKHOST} ${_AK_OPTS};
+
+[func.site-section.body.382-ak-upstream-close]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/authentik-upstream-${SITE}.conf
+append = true
+text = }
+
+[func.site-section.body.385-ak-compose-proxy-vars]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = env
+set = _auth_proxy_buffer_size=${_AK_BUFSIZE}
+set = _auth_proxy_buffers=${_AK_BUFFERS}
+
+[func.site-section.body.383-ak-render-request]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = render_template
+src = /container/data/nginx/templates/site/location-authentication-authentik-auth_request.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-auth_request
+
+[func.site-section.body.384-ak-render-outpost]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = render_template
+src = /container/data/nginx/templates/site/location-authentication-authentik-outpost.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/00-authentication-authentik_outpost.conf
+vars = _auth_upstream_name,_auth_proxy_buffer_size,_auth_proxy_buffers,_auth_signin_target
+
+[func.site-section.body.386-ak-render-params]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = render_template
+src = /container/data/nginx/templates/site/authentication-authentik-params.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-params
+
+[func.site-section.body.387-ak-headers]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_AK_FWD=true]
+[if:_AK_FWD=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-backend-headers
+text = proxy_set_header X-authentik-username $authentik_username;
+text = proxy_set_header X-authentik-groups $authentik_groups;
+text = proxy_set_header X-authentik-entitlements $authentik_entitlements;
+text = proxy_set_header X-authentik-email $authentik_email;
+text = proxy_set_header X-authentik-name $authentik_name;
+text = proxy_set_header X-authentik-uid $authentik_uid;
+
+[func.site-section.body.388-ak-headers-off]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_AK_FWD!=true]
+[if:_AK_FWD!=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-backend-headers
+text = # Identity forwarding disabled for site ${SITE} (FORWARD_HEADERS=FALSE).
+
+[func.site-section.body.389-ak-basic-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = env
+set = _AK_BASIC_ON=
+
+[func.site-section.body.390-ak-basic-on]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_AK_BASIC=true]
+[if:_AK_BASIC=yes]
+op = env
+set = _AK_BASIC_ON=yes
+
+[func.site-section.body.391-ak-basic-request]
+[if:_AK_BASIC_ON=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-auth_request
+append = true
+text = auth_request_set $authentik_auth $upstream_http_authorization;
+
+[func.site-section.body.392-ak-basic-headers]
+[if:_AK_BASIC_ON=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-backend-headers
+append = true
+text = proxy_set_header Authorization $authentik_auth;
+
+[func.site-section.body.393-ak-basic-params]
+[if:_AK_BASIC_ON=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-params
+append = true
+text = fastcgi_param Authorization $authentik_auth;
+
+[func.site-section.body.394-ak-attr-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = loop
+from = scan:^NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_ATTRIBUTE[0-9]+$
+item = AKATTR
+
+[func.site-section.body.394-ak-attr-site.body.split]
+op = env
+set = _ATTR_N=${AKATTR##*ATTRIBUTE}
+set = _ATTR_RAW=${NGINX_SITE_${SITE}_AUTHENTICATION_AUTHENTIK_ATTRIBUTE${_ATTR_N}}
+set = _ATTR_0=${_ATTR_RAW%%,*}
+set = _ATTR_REST=${_ATTR_RAW#*,}
+set = _ATTR_1=${_ATTR_REST%%,*}
+set = _ATTR_2=${_ATTR_REST#*,}
+
+[func.site-section.body.394-ak-attr-site.body.skip-warn]
+[if:_ATTR_2=]
+op = message
+level = warn
+text = Site ${SITE}: malformed authentik attribute ${_ATTR_N}; want NAME,VAR1,VAR2
+
+[func.site-section.body.394-ak-attr-site.body.request]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-auth_request
+append = true
+text = auth_request_set $${_ATTR_1} $${_ATTR_2};
+
+[func.site-section.body.394-ak-attr-site.body.params]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-params
+append = true
+text = fastcgi_param ${_ATTR_0} $${_ATTR_1};
+
+[func.site-section.body.394-ak-attr-site.body.headers]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+[if:_AK_FWD=true]
+[if:_AK_FWD=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-backend-headers
+append = true
+text = proxy_set_header ${_ATTR_0} $${_ATTR_1};
+
+[func.site-section.body.395-ak-attr-global]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+[if:_ALLOW=true]
+op = loop
+from = scan:^NGINX_AUTHENTICATION_AUTHENTIK_ATTRIBUTE[0-9]+$
+item = AKATTR
+
+[func.site-section.body.395-ak-attr-global.body.split]
+op = env
+set = _ATTR_N=${AKATTR##*ATTRIBUTE}
+set = _ATTR_RAW=${NGINX_AUTHENTICATION_AUTHENTIK_ATTRIBUTE${_ATTR_N}}
+set = _ATTR_0=${_ATTR_RAW%%,*}
+set = _ATTR_REST=${_ATTR_RAW#*,}
+set = _ATTR_1=${_ATTR_REST%%,*}
+set = _ATTR_2=${_ATTR_REST#*,}
+
+[func.site-section.body.395-ak-attr-global.body.request]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-auth_request
+append = true
+text = auth_request_set $${_ATTR_1} $${_ATTR_2};
+
+[func.site-section.body.395-ak-attr-global.body.params]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-params
+append = true
+text = fastcgi_param ${_ATTR_0} $${_ATTR_1};
+
+[func.site-section.body.395-ak-attr-global.body.headers]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+[if:_AK_FWD=true]
+[if:_AK_FWD=yes]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-backend-headers
+append = true
+text = proxy_set_header ${_ATTR_0} $${_ATTR_1};
+
+[func.site-section.body.396-ak-server-include]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=authentik]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/zz-authentik-auth_request.conf
+text = # Authentik auth_request include for site ${SITE} - server scope so every location is protected.
+text = include ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-auth_request;
+
+[func.site-section.body.400-llng-force]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS!=false]
+op = env
+set = NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS=TRUE
+
+[func.site-section.body.401-llng-seed]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = env
+set = _LLNG_HOST=
+set = _LLNG_PORT=
+set = _LLNG_BUFSIZE=
+set = _LLNG_BUFFERS=
+set = _LLNG_OPTS=
+
+[func.site-section.body.402-llng-HOST-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_HOST!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_HOST!=null]
+op = env
+set = _LLNG_HOST=${NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_HOST}
+
+[func.site-section.body.402-llng-HOST-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_HOST=]
+op = env
+set = _LLNG_HOST=${NGINX_AUTHENTICATION_LLNG_HANDLER_HOST}
+
+[func.site-section.body.403-llng-PORT-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_PORT!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_PORT!=null]
+op = env
+set = _LLNG_PORT=${NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_PORT}
+
+[func.site-section.body.403-llng-PORT-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_HANDLER_PORT=]
+op = env
+set = _LLNG_PORT=${NGINX_AUTHENTICATION_LLNG_HANDLER_PORT}
+
+[func.site-section.body.404-llng-BUFSIZE-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFER_SIZE!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFER_SIZE!=null]
+op = env
+set = _LLNG_BUFSIZE=${NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFER_SIZE}
+
+[func.site-section.body.404-llng-BUFSIZE-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFER_SIZE=]
+op = env
+set = _LLNG_BUFSIZE=${NGINX_AUTHENTICATION_LLNG_FASTCGI_BUFFER_SIZE}
+
+[func.site-section.body.405-llng-BUFFERS-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFERS!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFERS!=null]
+op = env
+set = _LLNG_BUFFERS=${NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFERS}
+
+[func.site-section.body.405-llng-BUFFERS-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_FASTCGI_BUFFERS=]
+op = env
+set = _LLNG_BUFFERS=${NGINX_AUTHENTICATION_LLNG_FASTCGI_BUFFERS}
+
+[func.site-section.body.406-llng-OPTS-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_UPSTREAM_OPTIONS!=]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_UPSTREAM_OPTIONS!=null]
+op = env
+set = _LLNG_OPTS=${NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_UPSTREAM_OPTIONS}
+
+[func.site-section.body.406-llng-OPTS-default]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_UPSTREAM_OPTIONS=]
+op = env
+set = _LLNG_OPTS=${NGINX_AUTHENTICATION_LLNG_UPSTREAM_OPTIONS}
+
+[func.site-section.body.407-llng-strip]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = env
+set = _LLNG_BUFSIZE=${_LLNG_BUFSIZE#\"}
+set = _LLNG_BUFSIZE=${_LLNG_BUFSIZE%\"}
+set = _LLNG_BUFFERS=${_LLNG_BUFFERS#\"}
+set = _LLNG_BUFFERS=${_LLNG_BUFFERS%\"}
+set = _LLNG_OPTS=${_LLNG_OPTS#\"}
+set = _LLNG_OPTS=${_LLNG_OPTS%\"}
+
+[func.site-section.body.408-llng-compose]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = env
+set = _auth_handler_port=${_LLNG_PORT}
+set = _auth_fastcgi_buffer_size=${_LLNG_BUFSIZE}
+set = _auth_fastcgi_buffers=${_LLNG_BUFFERS}
+set = _auth_upstream_options=${_LLNG_OPTS}
+set = _auth_upstream_name=llng-upstream-pool-${SITE}
+set = upstream_name=llng-upstream-pool-${SITE}
+set = upstream_keepalive=
+
+[func.site-section.body.409-llng-ka]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_AK_KA_EN=true]
+[if:_AK_KA_N!=]
+op = env
+set = upstream_keepalive=keepalive ${_AK_KA_N};
+
+[func.site-section.body.410-llng-dirs]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = create_folder
+path = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication,${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream
+owner = root:www-data
+mode = 755
+
+[func.site-section.body.411-llng-upstream-write]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/llng-upstream-${SITE}.conf
+text = upstream llng-upstream-pool-${SITE} {
+
+[func.site-section.body.412-llng-upstream-ka]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:upstream_keepalive!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/llng-upstream-${SITE}.conf
+append = true
+text = ${upstream_keepalive}
+
+[func.site-section.body.413-llng-upstream-hosts]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_LLNG_HOST!=]
+op = loop
+from = list:${_LLNG_HOST}
+item = LLNGHOST
+
+[func.site-section.body.413-llng-upstream-hosts.body.plain]
+[if:LLNGHOST!=*:*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/llng-upstream-${SITE}.conf
+append = true
+text =     server ${LLNGHOST}:${_LLNG_PORT} ${_LLNG_OPTS};
+
+[func.site-section.body.413-llng-upstream-hosts.body.withport]
+[if:LLNGHOST=*:*]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/llng-upstream-${SITE}.conf
+append = true
+text =     server ${LLNGHOST} ${_LLNG_OPTS};
+
+[func.site-section.body.414-llng-upstream-close]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}.d/upstream/llng-upstream-${SITE}.conf
+append = true
+text = }
+
+[func.site-section.body.415-llng-render-params]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = render_template
+src = /container/data/nginx/templates/site/authentication-llng-params.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-params
+
+[func.site-section.body.416-llng-render-request]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = render_template
+src = /container/data/nginx/templates/site/location-authentication-llng-auth_request.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-auth_request
+
+[func.site-section.body.417-llng-render-lmauth]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = render_template
+src = /container/data/nginx/templates/site/location-authentication-llng_lmauth.template
+dest = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location-pre/00-authentication-llng_lmauth.conf
+vars = _auth_upstream_name,_auth_handler_port,_auth_fastcgi_buffer_size,_auth_fastcgi_buffers
+
+[func.site-section.body.418-llng-server-include]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/server-begin/zz-llng-auth_request.conf
+text = # LLNG auth_request include for site ${SITE}.
+text = include ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-auth_request;
+text = include ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-params;
+
+[func.site-section.body.419-llng-attr-site]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+op = loop
+from = scan:^NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_ATTRIBUTE[0-9]+$
+item = LLNGATTR
+
+[func.site-section.body.419-llng-attr-site.body.split]
+op = env
+set = _ATTR_N=${LLNGATTR##*ATTRIBUTE}
+set = _ATTR_RAW=${NGINX_SITE_${SITE}_AUTHENTICATION_LLNG_ATTRIBUTE${_ATTR_N}}
+set = _ATTR_0=${_ATTR_RAW%%,*}
+set = _ATTR_REST=${_ATTR_RAW#*,}
+set = _ATTR_1=${_ATTR_REST%%,*}
+set = _ATTR_2=${_ATTR_REST#*,}
+
+[func.site-section.body.419-llng-attr-site.body.request]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-auth_request
+append = true
+text = auth_request_set $${_ATTR_1} $${_ATTR_2};
+
+[func.site-section.body.419-llng-attr-site.body.params]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-params
+append = true
+text = fastcgi_param ${_ATTR_0} $${_ATTR_1};
+
+[func.site-section.body.420-llng-attr-global]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_AUTH_TYPE=llng]
+[if:_ALLOW=true]
+op = loop
+from = scan:^NGINX_AUTHENTICATION_LLNG_ATTRIBUTE[0-9]+$
+item = LLNGATTR
+
+[func.site-section.body.420-llng-attr-global.body.split]
+op = env
+set = _ATTR_N=${LLNGATTR##*ATTRIBUTE}
+set = _ATTR_RAW=${NGINX_AUTHENTICATION_LLNG_ATTRIBUTE${_ATTR_N}}
+set = _ATTR_0=${_ATTR_RAW%%,*}
+set = _ATTR_REST=${_ATTR_RAW#*,}
+set = _ATTR_1=${_ATTR_REST%%,*}
+set = _ATTR_2=${_ATTR_REST#*,}
+
+[func.site-section.body.420-llng-attr-global.body.request]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-auth_request
+append = true
+text = auth_request_set $${_ATTR_1} $${_ATTR_2};
+
+[func.site-section.body.420-llng-attr-global.body.params]
+[if:_ATTR_0!=]
+[if:_ATTR_1!=]
+op = write_file
+file = ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/llng-params
+append = true
+text = fastcgi_param ${_ATTR_0} $${_ATTR_1};
+
+[func.site-section.body.430-fcgi-seed]
+op = env
+set = _FCGI_EN=
+set = _FCGI_FILE=
+set = _FCGI_HTTPS=
+
+[func.site-section.body.431-fcgi-en-site]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS!=]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS!=null]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS!=none]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS!=unset]
+op = env
+set = _FCGI_EN=${NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS}
+
+[func.site-section.body.432-fcgi-en-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_PARAMS=]
+op = env
+set = _FCGI_EN=${NGINX_ENABLE_FASTCGI_PARAMS}
+
+[func.site-section.body.433-fcgi-file-site]
+[if:NGINX_SITE_${SITE}_FASTCGI_PARAMS_FILE!=]
+op = env
+set = _FCGI_FILE=${NGINX_SITE_${SITE}_FASTCGI_PARAMS_FILE}
+
+[func.site-section.body.434-fcgi-file-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_FASTCGI_PARAMS_FILE=]
+op = env
+set = _FCGI_FILE=${NGINX_FASTCGI_PARAMS_FILE}
+
+[func.site-section.body.434b-fcgi-file-relprefix]
+[if:_FCGI_FILE!=]
+[if:_FCGI_FILE!=/*]
+op = env
+set = _FCGI_FILE=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/${_FCGI_FILE}
+
+[func.site-section.body.435-fcgi-file-stock]
+[if:_FCGI_EN=true]
+[if:_FCGI_FILE=]
+op = env
+set = _FCGI_FILE=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/fastcgi_params
+
+[func.site-section.body.436-fcgi-file-copy]
+[if:_FCGI_EN=true]
+[if:file:${_FCGI_FILE}=missing]
+op = exec
+command = cp -a /container/data/nginx/params/fastcgi_params "${_FCGI_FILE}"
+
+[func.site-section.body.436b-fcgi-file-rm]
+[if:_FCGI_EN!=true]
+[if:_FCGI_FILE!=]
+op = remove
+path = ${_FCGI_FILE}
+
+[func.site-section.body.437-fcgi-perparam-site]
+op = loop
+from = scan:^NGINX_SITE_${SITE}_FASTCGI[0-9]+_PARAM$
+item = FCGIPARAM
+
+[func.site-section.body.437-fcgi-perparam-site.body.fail]
+op = require
+var = _FCGI_UNIMPLEMENTED_${SITE}
+message = Site ${SITE}: per-param FASTCGI overrides (${FCGIPARAM}) need file line editing (not yet implemented)
+
+[func.site-section.body.438-fcgi-perparam-global]
+[if:_ALLOW=true]
+op = loop
+from = scan:^NGINX_FASTCGI[0-9]+_PARAM$
+item = FCGIPARAM
+
+[func.site-section.body.438-fcgi-perparam-global.body.fail]
+op = require
+var = _FCGI_UNIMPLEMENTED_${SITE}
+message = Site ${SITE}: per-param FASTCGI overrides (${FCGIPARAM}) need file line editing (not yet implemented)
+
+[func.site-section.body.439-fcgi-https-seed]
+op = env
+set = _FCGI_HTTPS=
+
+[func.site-section.body.440-fcgi-https-site]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_HTTPS!=]
+op = env
+set = _FCGI_HTTPS=${NGINX_SITE_${SITE}_ENABLE_FASTCGI_HTTPS}
+
+[func.site-section.body.441-fcgi-https-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_FASTCGI_HTTPS=]
+op = env
+set = _FCGI_HTTPS=${NGINX_ENABLE_FASTCGI_HTTPS}
+
+[func.site-section.body.441b-fcgi-https-on]
+[if:_FCGI_HTTPS=true]
+op = env
+set = _FCGI_HTTPS=on
+
+[func.site-section.body.441c-fcgi-https-off]
+[if:_FCGI_HTTPS=false]
+op = env
+set = _FCGI_HTTPS=off
+
+[func.site-section.body.442-fcgi-https-sed]
+[if:_FCGI_EN=true]
+[if:_FCGI_HTTPS!=]
+op = exec
+command = sed -i -e "s|fastcgi_param  HTTPS .*;|fastcgi_param  HTTPS ${_FCGI_HTTPS};|g" "${_FCGI_FILE}"
+on-fail = warn
+
+[func.site-section.body.442b-fcgi-include-llng]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_FCGI_EN=true]
+[if:_AUTH_TYPE=llng]
+op = ensure-lines
+file = ${_FCGI_FILE}
+text = include ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/*-params;
+
+[func.site-section.body.442c-fcgi-include-authentik]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_FCGI_EN=true]
+[if:_AUTH_TYPE=authentik]
+op = ensure-lines
+file = ${_FCGI_FILE}
+text = include ${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/authentication/authentik-params;
+
+[func.site-section.body.443-fcgi-wire-avail]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_FCGI_EN=true]
+op = exec
+command = sed -i "s|{{fastcgi_params}}|include ${_FCGI_FILE}|g" "${NGINX_CONFIG_PATH%/}/sites.available/${SITE}.conf"
+on-fail = warn
+
+[func.site-section.body.444-fcgi-wire-frags]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_FCGI_EN=true]
+op = loop
+from = files:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location*/*.conf
+item = FRAGCONF
+
+[func.site-section.body.444-fcgi-wire-frags.body.sed]
+op = exec
+command = sed -i "s|{{fastcgi_params}}|include ${_FCGI_FILE}|g" "${FRAGCONF}"
+on-fail = warn
+
+[func.site-section.body.450-scgi-seed]
+op = env
+set = _SCGI_EN=
+set = _SCGI_FILE=
+set = _SCGI_HTTPS=
+
+[func.site-section.body.451-scgi-en-site]
+[if:NGINX_SITE_${SITE}_ENABLE_SCGI_PARAMS!=]
+op = env
+set = _SCGI_EN=${NGINX_SITE_${SITE}_ENABLE_SCGI_PARAMS}
+
+[func.site-section.body.452-scgi-en-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_SCGI_PARAMS=]
+op = env
+set = _SCGI_EN=${NGINX_ENABLE_SCGI_PARAMS}
+
+[func.site-section.body.453-scgi-file-site]
+[if:NGINX_SITE_${SITE}_SCGI_PARAMS_FILE!=]
+op = env
+set = _SCGI_FILE=${NGINX_SITE_${SITE}_SCGI_PARAMS_FILE}
+
+[func.site-section.body.454-scgi-file-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_SCGI_PARAMS_FILE=]
+op = env
+set = _SCGI_FILE=${NGINX_SCGI_PARAMS_FILE}
+
+[func.site-section.body.454b-scgi-file-relprefix]
+[if:_SCGI_FILE!=]
+[if:_SCGI_FILE!=/*]
+op = env
+set = _SCGI_FILE=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/${_SCGI_FILE}
+
+[func.site-section.body.455-scgi-file-stock]
+[if:_SCGI_EN=true]
+[if:_SCGI_FILE=]
+op = env
+set = _SCGI_FILE=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/scgi_params
+
+[func.site-section.body.456-scgi-file-copy]
+[if:_SCGI_EN=true]
+[if:file:${_SCGI_FILE}=missing]
+op = exec
+command = cp -a /container/data/nginx/params/scgi_params "${_SCGI_FILE}"
+
+[func.site-section.body.456b-scgi-file-rm]
+[if:_SCGI_EN!=true]
+[if:_SCGI_FILE!=]
+op = remove
+path = ${_SCGI_FILE}
+
+[func.site-section.body.457-scgi-https-site]
+[if:NGINX_SITE_${SITE}_ENABLE_SCGI_HTTPS!=]
+op = env
+set = _SCGI_HTTPS=${NGINX_SITE_${SITE}_ENABLE_SCGI_HTTPS}
+
+[func.site-section.body.458-scgi-https-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_SCGI_HTTPS=]
+op = env
+set = _SCGI_HTTPS=${NGINX_ENABLE_SCGI_HTTPS}
+
+[func.site-section.body.458b-scgi-https-on]
+[if:_SCGI_HTTPS=true]
+op = env
+set = _SCGI_HTTPS=on
+
+[func.site-section.body.458c-scgi-https-off]
+[if:_SCGI_HTTPS=false]
+op = env
+set = _SCGI_HTTPS=off
+
+[func.site-section.body.459-scgi-https-sed]
+[if:_SCGI_EN=true]
+[if:_SCGI_HTTPS!=]
+op = exec
+command = sed -i -e "s|scgi_param  HTTPS .*;|scgi_param  HTTPS ${_SCGI_HTTPS};|g" "${_SCGI_FILE}"
+on-fail = warn
+
+[func.site-section.body.460-scgi-wire-avail]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_SCGI_EN=true]
+op = exec
+command = sed -i "s|{{scgi_params}}|include ${_SCGI_FILE}|g" "${NGINX_CONFIG_PATH%/}/sites.available/${SITE}.conf"
+on-fail = warn
+
+[func.site-section.body.461-scgi-wire-frags]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_SCGI_EN=true]
+op = loop
+from = files:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location*/*.conf
+item = FRAGCONF
+
+[func.site-section.body.461-scgi-wire-frags.body.sed]
+op = exec
+command = sed -i "s|{{scgi_params}}|include ${_SCGI_FILE}|g" "${FRAGCONF}"
+on-fail = warn
+
+[func.site-section.body.470-uwsgi-seed]
+op = env
+set = _UWSGI_EN=
+set = _UWSGI_FILE=
+set = _UWSGI_HTTPS=
+
+[func.site-section.body.471-uwsgi-en-site]
+[if:NGINX_SITE_${SITE}_ENABLE_UWSGI_PARAMS!=]
+op = env
+set = _UWSGI_EN=${NGINX_SITE_${SITE}_ENABLE_UWSGI_PARAMS}
+
+[func.site-section.body.472-uwsgi-en-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_UWSGI_PARAMS=]
+op = env
+set = _UWSGI_EN=${NGINX_ENABLE_UWSGI_PARAMS}
+
+[func.site-section.body.473-uwsgi-file-site]
+[if:NGINX_SITE_${SITE}_UWSGI_PARAMS_FILE!=]
+op = env
+set = _UWSGI_FILE=${NGINX_SITE_${SITE}_UWSGI_PARAMS_FILE}
+
+[func.site-section.body.474-uwsgi-file-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_UWSGI_PARAMS_FILE=]
+op = env
+set = _UWSGI_FILE=${NGINX_UWSGI_PARAMS_FILE}
+
+[func.site-section.body.474b-uwsgi-file-relprefix]
+[if:_UWSGI_FILE!=]
+[if:_UWSGI_FILE!=/*]
+op = env
+set = _UWSGI_FILE=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/${_UWSGI_FILE}
+
+[func.site-section.body.475-uwsgi-file-stock]
+[if:_UWSGI_EN=true]
+[if:_UWSGI_FILE=]
+op = env
+set = _UWSGI_FILE=${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/uwsgi_params
+
+[func.site-section.body.476-uwsgi-file-copy]
+[if:_UWSGI_EN=true]
+[if:file:${_UWSGI_FILE}=missing]
+op = exec
+command = cp -a /container/data/nginx/params/uwsgi_params "${_UWSGI_FILE}"
+
+[func.site-section.body.476b-uwsgi-file-rm]
+[if:_UWSGI_EN!=true]
+[if:_UWSGI_FILE!=]
+op = remove
+path = ${_UWSGI_FILE}
+
+[func.site-section.body.477-uwsgi-https-site]
+[if:NGINX_SITE_${SITE}_ENABLE_UWSGI_HTTPS!=]
+op = env
+set = _UWSGI_HTTPS=${NGINX_SITE_${SITE}_ENABLE_UWSGI_HTTPS}
+
+[func.site-section.body.478-uwsgi-https-default]
+[if:_ALLOW=true]
+[if:NGINX_SITE_${SITE}_ENABLE_UWSGI_HTTPS=]
+op = env
+set = _UWSGI_HTTPS=${NGINX_ENABLE_UWSGI_HTTPS}
+
+[func.site-section.body.478b-uwsgi-https-on]
+[if:_UWSGI_HTTPS=true]
+op = env
+set = _UWSGI_HTTPS=on
+
+[func.site-section.body.478c-uwsgi-https-off]
+[if:_UWSGI_HTTPS=false]
+op = env
+set = _UWSGI_HTTPS=off
+
+[func.site-section.body.479-uwsgi-https-sed]
+[if:_UWSGI_EN=true]
+[if:_UWSGI_HTTPS!=]
+op = exec
+command = sed -i -e "s|uwsgi_param  HTTPS .*;|uwsgi_param  HTTPS ${_UWSGI_HTTPS};|g" "${_UWSGI_FILE}"
+on-fail = warn
+
+[func.site-section.body.480-uwsgi-wire-avail]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_UWSGI_EN=true]
+op = exec
+command = sed -i "s|{{uwsgi_params}}|include ${_UWSGI_FILE}|g" "${NGINX_CONFIG_PATH%/}/sites.available/${SITE}.conf"
+on-fail = warn
+
+[func.site-section.body.481-uwsgi-wire-frags]
+[if:_SITE_MODE=proxy]
+[if:_SITE_MODE=normal]
+[if:_UWSGI_EN=true]
+op = loop
+from = files:${NGINX_CONFIG_PATH%/}/sites.enabled/${SITE}/location*/*.conf
+item = FRAGCONF
+
+[func.site-section.body.481-uwsgi-wire-frags.body.sed]
+op = exec
+command = sed -i "s|{{uwsgi_params}}|include ${_UWSGI_FILE}|g" "${FRAGCONF}"
+on-fail = warn

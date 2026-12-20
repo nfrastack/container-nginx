@@ -17,7 +17,7 @@ LABEL \
         org.opencontainers.image.licenses="MIT"
 
 ARG \
-        NGINX_VERSION="release-1.31.10" \
+        NGINX_VERSION="release-1.31.11" \
         NGINX_REPO_URL="https://github.com/nginx/nginx" \
         NGINX_USER=nginx \
         NGINX_GROUP=www-data \
@@ -26,16 +26,16 @@ ARG \
         NGINX_MODULE_AUTH_LDAP_REPO_URL="https://github.com/kvspb/nginx-auth-ldap" \
         NGINX_MODULE_AUTH_LDAP_VERSION="241200eac8e4acae74d353291bd27f79e5ca3dc4" \
         NGINX_MODULE_BLOCK_BOTS_REPO_URL="https://github.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker" \
-        NGINX_MODULE_BLOCK_BOTS_VERSION="V4.2026.11.6261" \
+        NGINX_MODULE_BLOCK_BOTS_VERSION="V4.2026.12.6310" \
         NGINX_MODULE_BROTLI_REPO_URL="https://github.com/google/ngx_brotli" \
         NGINX_MODULE_BROTLI_VERSION="53e0fb55f250f48fe80c0ddbf6c0f7103cdbaae1" \
         NGINX_MODULE_COOKIE_FLAG_REPO_URL="https://github.com/AirisX/nginx_cookie_flag_module" \
         NGINX_MODULE_COOKIE_FLAG_VERSION="c4ff449318474fbbb4ba5f40cb67ccd54dc595d4" \
         NGINX_MODULE_MORE_HEADERS_REPO_URL="https://github.com/openresty/headers-more-nginx-module" \
-        NGINX_MODULE_MORE_HEADERS_VERSION="21066f7eed72e4de4f6ec47b93e8d5f36c38b84a"
+        NGINX_MODULE_MORE_HEADERS_VERSION="21066f7eed72e4de4f6ec47b93e8d5f36c38b84a" \
+        GIT_SHA
 
 ENV \
-    CONTAINER_ENABLE_SCHEDULING=TRUE \
     IMAGE_NAME="nfrastack/nginx" \
     IMAGE_REPO_URL="https://github.com/nfrastack/container-nginx/"
 
@@ -44,6 +44,13 @@ COPY LICENSE /usr/src/container/LICENSE
 COPY README.md /usr/src/container/README.md
 
 RUN echo "" && \
+    set -a && \
+    eval "$(nfx info)" && \
+    BUILD_ENV=" \
+                container/CONTAINER_ENABLE_SCHEDULING=TRUE \
+                container/CONTAINER_ENABLE_LOGROTATE=TRUE \
+            " && \
+    nfx build log image && \
     case "$(cat /etc/os-release | grep VERSION_ID | cut -d = -f 2 | cut -d . -f 1,2 | cut -d _ -f 1)" in \
         3.[5-9] | 3.1[0-6] ) alpine_ssl=libressl ;; \
         3.1[7-9]* | 3.2[0-9] ) alpine_ssl=openssl ;; \
@@ -77,7 +84,6 @@ RUN echo "" && \
                                 make \
                                 pcre-dev \
                                 perl-dev \
-                                tar \
                                 zlib-dev \
                             " \
                             && \
@@ -109,7 +115,6 @@ RUN echo "" && \
                              && \
     NGINX_BUILD_DEPS_DEBIAN=" \
                                 build-essential \
-                                git \
                                 libgd-dev \
                                 libgeoip-dev \
                                 libpcre2-dev \
@@ -121,66 +126,71 @@ RUN echo "" && \
                             " \
                             && \
     NGINX_RUN_DEPS_ALPINE="     \
-                                apache2-utils \
-                                inotify-tools \
+
+                                brotli-libs \
+                                gd \
+                                geoip \
                                 libldap \
+                                libxml2 \
+                                libxslt \
                                 pcre \
+                                perl \
                            " \
                            && \
     \
     NGINX_RUN_DEPS_DEBIAN=" \
                                 geoip-bin \
+                                libbrotli1 \
                                 git \
-                                inotify-tools \
                                 libgd3 \
                                 libgeoip1 \
-                                libpcre2 \
+                                libpcre2-8-0 \
                                 libxml2 \
                                 libxslt1.1 \
                                 openssl \
                                 perl \
-                                software-properties-common \
                                 zlib1g \
                             " \
                             && \
-    source /container/base/functions/container/build && \
-    container_build_log image && \
     sed -i "/www-data/d" /etc/group* && \
-    create_user "${NGINX_USER}" 80 "${NGINX_GROUP}" 82 /var/cache/nginx && \
-    package update && \
-    package upgrade && \
-    package install \
+    nfx user add --uid 80 --gid 82 --group "${NGINX_GROUP}" --home /var/cache/nginx --shell /sbin/nologin "${NGINX_USER}" && \
+    nfx package update && \
+    nfx package upgrade && \
+    nfx package install \
                     ACME_BUILD_DEPS \
                     AUTH_LDAP_BUILD_DEPS \
                     NGINX_BUILD_DEPS \
                     BROTLI_BUILD_DEPS \
                     && \
-    mkdir -p \
-                /www \
-                /var/log/nginx \
-                && \
-    chown -R "${NGINX_USER}":"${NGINX_GROUP}" /var/log/nginx && \
-    set -x && \
-    if var_true "${acme}"; then clone_git_repo ${NGINX_MODULE_ACME_REPO_URL} ${NGINX_MODULE_ACME_VERSION} /usr/src/acme ; fi ; \
-    clone_git_repo ${NGINX_MODULE_AUTH_LDAP_REPO_URL} ${NGINX_MODULE_AUTH_LDAP_VERSION} && \
-    clone_git_repo ${NGINX_MODULE_BROTLI_REPO_URL} ${NGINX_MODULE_BROTLI_VERSION} && \
-    clone_git_repo ${NGINX_MODULE_COOKIE_FLAG_REPO_URL} ${NGINX_MODULE_COOKIE_FLAG_VERSION} && \
-    clone_git_repo ${NGINX_MODULE_MORE_HEADERS_REPO_URL} ${NGINX_MODULE_MORE_HEADERS_VERSION} && \
-    clone_git_repo ${NGINX_MODULE_BLOCK_BOTS_REPO_URL} ${NGINX_MODULE_BLOCK_BOTS_VERSION} && \
-    clone_git_repo ${NGINX_REPO_URL} ${NGINX_VERSION} && \
-    container_build_log add "Nginx" "${NGINX_VERSION}" "${NGINX_REPO_URL}" && \
-    container_build_log add "Nginx Acme Module" "${NGINX_MODULE_ACME_VERSION}" "${NGINX_MODULE_ACME_REPO_URL}" && \
-    container_build_log add "Nginx AuthLDAP Module" "${NGINX_MODULE_AUTH_LDAP_VERSION}" "${NGINX_MODULE_AUTH_LDAP_REPO_URL}" && \
-    container_build_log add "Nginx Brotli Module" "${NGINX_MODULE_BROTLI_VERSION}" "${NGINX_MODULE_BROTLI_REPO_URL}" && \
-    container_build_log add "Nginx Cookie Flag Module" "${NGINX_MODULE_COOKIE_FLAG_VERSION}" "${NGINX_MODULE_COOKIE_FLAG_REPO_URL}" && \
-    container_build_log add "Nginx More Headers Module" "${NGINX_MODULE_MORE_HEADERS_VERSION}" "${NGINX_MODULE_MORE_HEADERS_REPO_URL}" && \
-    container_build_log add "Nginx Block Bots Module" "${NGINX_MODULE_BLOCK_BOTS_VERSION}" "${NGINX_MODULE_BLOCK_BOTS_REPO_URL}" && \
+    nfx file create-folder /www && \
+    nfx file create-folder --owner "${NGINX_USER}:${NGINX_GROUP}" /var/log/nginx && \
+    if [ "${acme}" = "true" ] || [ "${acme}" = "TRUE" ]; then nfx build repo clone ${NGINX_MODULE_ACME_REPO_URL} ${NGINX_MODULE_ACME_VERSION} /usr/src/acme; fi && \
+    GIT_REPO_SRC_NGINX_ACME=/usr/src/acme && \
+    nfx build repo clone ${NGINX_MODULE_AUTH_LDAP_REPO_URL} ${NGINX_MODULE_AUTH_LDAP_VERSION} /usr/src/nginx-auth-ldap && \
+    GIT_REPO_SRC_NGINX_AUTH_LDAP=/usr/src/nginx-auth-ldap && \
+    nfx build repo clone ${NGINX_MODULE_BROTLI_REPO_URL} ${NGINX_MODULE_BROTLI_VERSION} /usr/src/ngx-brotli && \
+    GIT_REPO_SRC_NGX_BROTLI=/usr/src/ngx-brotli && \
+    nfx build repo clone ${NGINX_MODULE_COOKIE_FLAG_REPO_URL} ${NGINX_MODULE_COOKIE_FLAG_VERSION} /usr/src/nginx-cookie-flag-module && \
+    GIT_REPO_SRC_NGINX_COOKIE_FLAG_MODULE=/usr/src/nginx-cookie-flag-module && \
+    nfx build repo clone ${NGINX_MODULE_MORE_HEADERS_REPO_URL} ${NGINX_MODULE_MORE_HEADERS_VERSION} /usr/src/headers-more-nginx-module && \
+    GIT_REPO_SRC_HEADERS_MORE_NGINX_MODULE=/usr/src/headers-more-nginx-module && \
+    nfx build repo clone ${NGINX_MODULE_BLOCK_BOTS_REPO_URL} ${NGINX_MODULE_BLOCK_BOTS_VERSION} /usr/src/nginx-ultimate-bad-bot-blocker && \
+    GIT_REPO_SRC_NGINX_ULTIMATE_BAD_BOT_BLOCKER=/usr/src/nginx-ultimate-bad-bot-blocker && \
+    nfx build repo clone ${NGINX_REPO_URL} ${NGINX_VERSION} /usr/src/nginx && \
+    cd /usr/src/nginx && \
+    nfx build log add "Nginx" "${NGINX_VERSION}" "${NGINX_REPO_URL}" && \
+    nfx build log add "Nginx Acme Module" "${NGINX_MODULE_ACME_VERSION}" "${NGINX_MODULE_ACME_REPO_URL}" && \
+    nfx build log add "Nginx AuthLDAP Module" "${NGINX_MODULE_AUTH_LDAP_VERSION}" "${NGINX_MODULE_AUTH_LDAP_REPO_URL}" && \
+    nfx build log add "Nginx Brotli Module" "${NGINX_MODULE_BROTLI_VERSION}" "${NGINX_MODULE_BROTLI_REPO_URL}" && \
+    nfx build log add "Nginx Cookie Flag Module" "${NGINX_MODULE_COOKIE_FLAG_VERSION}" "${NGINX_MODULE_COOKIE_FLAG_REPO_URL}" && \
+    nfx build log add "Nginx More Headers Module" "${NGINX_MODULE_MORE_HEADERS_VERSION}" "${NGINX_MODULE_MORE_HEADERS_REPO_URL}" && \
+    nfx build log add "Nginx Block Bots Module" "${NGINX_MODULE_BLOCK_BOTS_VERSION}" "${NGINX_MODULE_BLOCK_BOTS_REPO_URL}" && \
     mv auto/configure . && \
-    case "$(container_info_distro):$(container_info_distro_variant)" in \
-        alpine-3.[5-9] ) : ;; \
-        *) ccflag="-Wno-vla-parameter" ;; \
+    case "${distro}:${variant}" in \
+        alpine-3.[5-9] ) cc_flag="" ;; \
+        *) cc_flag="-Wno-vla-parameter" ;; \
     esac ; \
-    if var_true "${acme}"; then acmemodule_flag="                --add-module=${GIT_REPO_SRC_NGINX_ACME}" ; fi; \
+    if [ "${acme}" = "true" ] || [ "${acme}" = "TRUE" ]; then acmemodule_flag="                --add-module=${GIT_REPO_SRC_NGINX_ACME}" ; fi; \
     ./configure \
                 --prefix=/etc/nginx \
                 --sbin-path=/usr/sbin/nginx \
@@ -202,7 +212,7 @@ RUN echo "" && \
                 --add-module=${GIT_REPO_SRC_NGX_BROTLI} \
                 --add-module=${GIT_REPO_SRC_NGINX_COOKIE_FLAG_MODULE} \
                 --add-module=${GIT_REPO_SRC_HEADERS_MORE_NGINX_MODULE} \
-                --with-cc-opt='${cc_flag} -s' \
+                --with-cc-opt="${cc_flag} -s" \
                 --with-compat \
                 --with-file-aio \
                 --with-http_addition_module \
@@ -246,9 +256,6 @@ RUN echo "" && \
             /etc/nginx/sites.enabled \
             /usr/share/nginx/html \
             && \
-    mkdir -p /usr/share/nginx/html/ && \
-    install -m644 html/index.html /usr/share/nginx/html/ && \
-    install -m644 html/50x.html /usr/share/nginx/html/ && \
     ln -s ../../usr/lib/nginx/modules /etc/nginx/modules && \
     strip /usr/sbin/nginx* && \
     strip /usr/lib/nginx/modules/*.so && \
@@ -269,18 +276,19 @@ RUN echo "" && \
             /container/data/nginx/blockbots/ \
             && \
     \
-    package install \
+    nfx package install \
                     NGINX_RUN_DEPS \
-                    SCANNED_RUNTIME_DEPS \
                     && \
     \
-    package remove \
+    nfx package remove \
                     ACME_BUILD_DEPS \
                     AUTH_LDAP_BUILD_DEPS \
                     BROTLI_BUILD_DEPS \
                     NGINX_BUILD_DEPS \
                     && \
-    package cleanup
+    nfx package cleanup && \
+    nfx build sbom snapshot
 
 COPY rootfs /
+
 

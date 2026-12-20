@@ -1,3 +1,10 @@
+## 9.0.0pre 2026-12-19 <code at nfrastack dot com>
+
+   ### Added
+      - NFX
+      - Nginx 1.31.11
+      - Nginx Bad Bot Blocker V4.2026.12.6310
+
 ## 8.2.3 2026-11-23 <code at nfrastack dot com>
 
    ### Added

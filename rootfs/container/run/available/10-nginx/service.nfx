@@ -1,0 +1,19 @@
+[service]
+manifest_version = 1
+command = nginx
+args = -p "${NGINX_CONFIG_PATH%/}" -c "${NGINX_CONFIG_PATH%/}/${NGINX_CONFIG_FILE}"
+name = nginx
+version_from = exec:nginx -v
+version_match = ([0-9]+\.[0-9]+\.[0-9]+)
+
+[restart]
+restarts = 0
+forever = true
+fatal-exits =
+on-fatal-message = nginx stopped unexpectedly, check server.conf with nginx -t and container logs
+
+[log]
+type = both
+path = ${NGINX_LOG_ERROR_PATH%/}/${NGINX_LOG_ERROR_FILE}
+prefix = [nginx]
+timestamp = %Y-%m-%dT%H:%M.%S
